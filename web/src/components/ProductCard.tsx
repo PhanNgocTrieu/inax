@@ -43,20 +43,17 @@ export function ProductCard({ p }: { p: ProductView }) {
   )
 }
 
-export function HomeTabs({ products }: { products: ProductView[] }) {
-  return <TabsInner products={products} />
-}
-function TabsInner({ products }: { products: ProductView[] }) {
-  const tabs = [['Bán chạy', 'Bán chạy'], ['Mới', 'Mới về'], ['Ưu đãi', 'Ưu đãi']]
+export function HomeTabs({ tabs }: { tabs: Record<string, ProductView[]> }) {
+  const labels: [string, string][] = [['Bán chạy', 'Bán chạy'], ['Mới', 'Mới về'], ['Ưu đãi', 'Ưu đãi']]
   const [tab, setTab] = useState('Bán chạy')
-  const list = products.filter((p) => p.badges.includes(tab) || (tab === 'Ưu đãi' && p.oldPrice)).slice(0, 4)
+  const list = tabs[tab] || []
   return (
     <>
       <div className="section__head reveal">
         <div><p className="eyebrow">Sản phẩm nổi bật</p><h2 className="display h2">Được khách hàng & kiến trúc sư tin chọn</h2></div>
-        <div className="tabs" role="tablist">{tabs.map(([v, l]) => <button key={v} role="tab" aria-selected={tab === v} className={tab === v ? 'is-active' : ''} onClick={() => setTab(v)}>{l}</button>)}</div>
+        <div className="tabs" role="tablist">{labels.filter(([v]) => tabs[v]?.length).map(([v, l]) => <button key={v} role="tab" aria-selected={tab === v} className={tab === v ? 'is-active' : ''} onClick={() => setTab(v)}>{l}</button>)}</div>
       </div>
-      <div className="p-grid">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+      <div className="p-grid" role="tabpanel">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
     </>
   )
 }

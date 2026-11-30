@@ -173,19 +173,48 @@ function illus({ kind, bg }) {
 const makers: Record<string, (s: any) => string> = { marble, wood, travertine, concrete, terrazzo, tile, pattern, slats, illus };
 
 
+const HEX = /^#[0-9a-f]{3,8}$/i
+const KINDS = ['basin', 'toilet', 'faucet', 'tap', 'shower', 'tub']
+/** Làm sạch spec (spec có thể đến từ URL): chỉ giữ màu hex, số hữu hạn, chuỗi trong danh sách cho phép */
+export function sanitizeSpec(spec: any): TexSpec | null {
+  if (!spec || typeof spec !== 'object' || !makers[spec.t]) return null
+  const out: TexSpec = { t: spec.t }
+  for (const [k, v] of Object.entries(spec)) {
+    if (k === 't') continue
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.max(-1e4, Math.min(1e4, v))
+    else if (typeof v === 'boolean') out[k] = v
+    else if (typeof v === 'string' && (HEX.test(v) || KINDS.includes(v))) out[k] = v
+    else if (Array.isArray(v)) { const a = v.filter((x) => typeof x === 'string' && HEX.test(x)).slice(0, 12); if (a.length) out[k] = a }
+  }
+  return out
+}
+const b64url = (str: string) => (typeof btoa === 'function' ? btoa(str) : Buffer.from(str, 'binary').toString('base64')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const unb64url = (k: string) => { const b = k.replace(/-/g, '+').replace(/_/g, '/'); return typeof atob === 'function' ? atob(b) : Buffer.from(b, 'base64').toString('binary') }
+
+/** Mã ổn định của một spec – dùng làm tên file /tex/<mã>.svg */
+export function textureKey(spec: TexSpec) {
+  const ordered = Object.fromEntries(Object.keys(spec).sort().map((k) => [k, spec[k]]))
+  return b64url(JSON.stringify(ordered))
+}
+/** SVG đầy đủ cho route /tex/[key] (null nếu mã không hợp lệ) */
+export function textureSvgFromKey(key: string): string | null {
+  try {
+    if (key.length > 2000) return null
+    const spec = sanitizeSpec(JSON.parse(unb64url(key)))
+    return spec ? makers[spec.t](spec) : null
+  } catch { return null }
+}
+
+/**
+ * CSS background-image cho một texture. Trả URL tới file SVG có cache dài hạn thay vì data-URI
+ * (mỗi data-URI ~15 KB, lặp lại trong HTML lẫn payload RSC làm trang nặng gấp nhiều lần).
+ */
 export function texture(spec?: TexSpec | null): string {
   if (!spec || !spec.t || !makers[spec.t]) return 'none'
   const key = JSON.stringify(spec)
-  if (!cache.has(key)) {
-    const raw = makers[spec.t](spec)
-    const enc = encodeURIComponent(raw.replace(/\s+/g, ' '))
-      .replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29')
-    cache.set(key, `url('data:image/svg+xml;charset=utf-8,${enc}')`)
-  }
+  if (!cache.has(key)) cache.set(key, `url('/tex/${textureKey(spec)}.svg')`)
   return cache.get(key) as string
 }
-
-/** Ảnh nền: ưu tiên ảnh upload, nếu không có thì dùng texture */
 export function bgImage(imageUrl?: string | null, spec?: TexSpec | null): string {
   return imageUrl ? `url('${imageUrl}')` : texture(spec)
 }

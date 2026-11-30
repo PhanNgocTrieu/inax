@@ -697,3 +697,7 @@ em.accent { font-style: italic; color: var(--green-2); padding-right: .08em; }
 .quote-table td small { display: block; color: var(--muted); }
 .quote-table td:nth-child(n+2), .quote-table th:nth-child(n+2) { text-align: right; white-space: nowrap; }
 @media (max-width: 1024px) { .quote-page { grid-template-columns: 1fr; } }
+
+/* Danh sách: trạng thái đang lọc, phân trang rút gọn */
+.p-grid.is-pending { opacity: .55; transition: opacity .2s; pointer-events: none; }
+.pagination__gap { display: inline-grid; place-items: center; min-width: 28px; color: var(--muted); }

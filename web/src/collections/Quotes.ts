@@ -83,7 +83,12 @@ export const Quotes: CollectionConfig = {
         data.accessToken ||= crypto.randomBytes(12).toString('hex')
         if (!data.code) {
           const d = new Date(Date.now() + 7 * 3600e3).toISOString().slice(2, 10).replace(/-/g, '')
-          data.code = `BG${d}${Math.floor(100 + Math.random() * 900)}`
+          for (let i = 0; i < 20 && !data.code; i++) {
+            const code = `BG${d}${crypto.randomInt(1000, 10000)}`
+            const { totalDocs } = await req.payload.count({ collection: 'quotes', where: { code: { equals: code } }, overrideAccess: true, req })
+            if (!totalDocs) data.code = code
+          }
+          if (!data.code) throw new Error('Không tạo được mã báo giá')
         }
         data.validUntil ||= new Date(Date.now() + 14 * 86400e3).toISOString()
       }

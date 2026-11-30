@@ -4,7 +4,7 @@ import { QuoteButton } from '@/components/QuoteModal'
 import { Icon } from '@/components/Sprite'
 import { ProjectCard } from '@/components/ProjectCard'
 import { ROOMS } from '@/lib/constants'
-import { getCategories, getProducts, getProjects, getSettings } from '@/lib/data'
+import { getCategories, getHomeData, getProjects, getSettings } from '@/lib/data'
 import { bgImage, texture, type TexSpec } from '@/lib/texture'
 
 export const revalidate = 60
@@ -18,8 +18,8 @@ const T = {
 const bg = (t: TexSpec) => ({ backgroundImage: texture(t) })
 
 export default async function Home() {
-  const [cats, products, projects, s] = await Promise.all([getCategories(), getProducts(), getProjects(3), getSettings()])
-  const countBy = (slug: string) => products.filter((p) => p.cat.slug === slug).length
+  const [cats, home, projects, s] = await Promise.all([getCategories(), getHomeData(), getProjects(3), getSettings()])
+  const countBy = (slug: string) => home.counts[slug] ?? 0
   return (
     <>
       <section className="hero">
@@ -77,7 +77,7 @@ export default async function Home() {
         </div>
       </div></section>
 
-      <section className="section"><div className="container"><HomeTabs products={products} /></div></section>
+      <section className="section"><div className="container"><HomeTabs tabs={home.tabs} /></div></section>
 
       <section className="editorial">
         <div className="editorial__img reveal" style={bg(T.trav)}><div className="chip"><b>Travertine Roma</b> · Honed · 60×120 cm</div></div>

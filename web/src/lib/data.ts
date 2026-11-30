@@ -55,12 +55,81 @@ export const getCategories = cache(async () => {
   return docs.map(toCat)
 })
 
-export async function getProducts(where: Where = {}, limit = 200) {
+export async function getProducts(where: Where = {}, limit = 200, sort = '-featured') {
   const { docs } = await (await payloadClient()).find({
-    collection: 'products', where: { and: [{ published: { equals: true } }, where] }, limit, depth: 1, sort: '-featured',
+    collection: 'products', where: { and: [{ published: { equals: true } }, where] }, limit, depth: 1, sort,
+    populate: { categories: { name: true, slug: true } },
   })
   return docs.map(toProduct)
 }
+
+/* ---------- Danh sách sản phẩm: lọc + sắp xếp + phân trang phía server ---------- */
+export type CatalogQuery = { cat?: string; room?: string; q?: string; colors: string[]; prices: string[]; finishes: string[]; origins: string[]; sort: string; page: number }
+export const CATALOG_PAGE_SIZE = 12
+const SORTS: Record<string, string> = { featured: '-featured', 'price-asc': 'price', 'price-desc': '-price', name: 'name', new: '-createdAt' }
+
+export function parseCatalogQuery(sp: Record<string, string | string[] | undefined>): CatalogQuery {
+  const all = (k: string) => { const v = sp[k]; return (Array.isArray(v) ? v : v ? [v] : []).map(String).slice(0, 20) }
+  const one = (k: string) => all(k)[0]
+  return {
+    cat: one('cat'), room: one('room'), q: one('q')?.slice(0, 80),
+    colors: all('mau'), prices: all('gia'), finishes: all('be-mat'), origins: all('xuat-xu'),
+    sort: SORTS[one('sap-xep') || ''] ? one('sap-xep')! : 'featured', page: Math.max(1, Math.min(500, Number(one('trang')) || 1)),
+  }
+}
+
+/** Điều kiện lọc chung (danh mục, tìm kiếm) – không gồm bộ lọc phụ, dùng để tính các lựa chọn lọc */
+async function baseWhere(q: CatalogQuery): Promise<Where[]> {
+  const conds: Where[] = [{ published: { equals: true } }]
+  if (q.cat) {
+    const c = (await getCategories()).find((x) => x.slug === q.cat)
+    if (c) conds.push({ category: { equals: c.id } })
+  }
+  const sw = q.q ? searchWhere(q.q) : null
+  if (sw) conds.push(sw)
+  return conds
+}
+
+export async function getCatalogPage(q: CatalogQuery) {
+  const { PRICE_RANGES } = await import('./constants')
+  const payload = await payloadClient()
+  const base = await baseWhere(q)
+  const conds: Where[] = [...base]
+  if (q.room) conds.push({ rooms: { in: [q.room] } })
+  if (q.colors.length) conds.push({ color: { in: q.colors } })
+  if (q.finishes.length) conds.push({ finishes: { in: q.finishes } })
+  if (q.origins.length) conds.push({ origin: { in: q.origins } })
+  const ranges = PRICE_RANGES.filter((r) => q.prices.includes(r.id))
+  if (ranges.length) conds.push({ or: ranges.map((r) => ({ and: [{ price: { greater_than_equal: r.min } }, ...(Number.isFinite(r.max) ? [{ price: { less_than: r.max } }] : [])] })) })
+
+  const [res, facetDocs] = await Promise.all([
+    payload.find({
+      collection: 'products', where: { and: conds }, limit: CATALOG_PAGE_SIZE, page: q.page, depth: 1, sort: [SORTS[q.sort], 'id'],
+      populate: { categories: { name: true, slug: true } },
+    }),
+    // Lựa chọn cho bộ lọc bề mặt / xuất xứ: chỉ lấy 2 field, theo danh mục + từ khóa hiện tại
+    payload.find({ collection: 'products', where: { and: base }, limit: 2000, depth: 0, pagination: false, select: { finishes: true, origin: true } }),
+  ])
+  const facets = {
+    finishes: [...new Set(facetDocs.docs.flatMap((d) => d.finishes || []))].sort((a, b) => a.localeCompare(b, 'vi')),
+    origins: [...new Set(facetDocs.docs.map((d) => d.origin).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'vi')),
+  }
+  return { products: res.docs.map(toProduct), total: res.totalDocs, pages: Math.max(1, res.totalPages), page: res.page || 1, facets }
+}
+
+/** Trang chủ: đếm SP theo danh mục + 4 SP cho mỗi tab (không tải toàn bộ danh mục) */
+export const getHomeData = cache(async () => {
+  const payload = await payloadClient()
+  const cats = await getCategories()
+  const pub = { published: { equals: true } }
+  const [counts, best, fresh, sale] = await Promise.all([
+    Promise.all(cats.map((c) => payload.count({ collection: 'products', where: { and: [pub, { category: { equals: c.id } }] } }).then((r) => [c.slug, r.totalDocs] as const))),
+    getProducts({ badges: { in: ['Bán chạy'] } }, 4),
+    getProducts({ badges: { in: ['Mới'] } }, 4, '-createdAt'),
+    getProducts({ or: [{ badges: { in: ['Ưu đãi'] } }, { oldPrice: { greater_than: 0 } }] }, 4),
+  ])
+  return { counts: Object.fromEntries(counts), tabs: { 'Bán chạy': best, 'Mới': fresh, 'Ưu đãi': sale } }
+})
 
 export const getProduct = cache(async (slug: string) => {
   const { docs } = await (await payloadClient()).find({
@@ -83,12 +152,12 @@ export async function getProductsByIds(ids: number[]) {
 }
 
 export const getProject = cache(async (slug: string) => {
-  const { docs } = await (await payloadClient()).find({ collection: 'projects', where: { slug: { equals: slug } }, limit: 1, depth: 1 })
+  const { docs } = await (await payloadClient()).find({ collection: 'projects', where: { slug: { equals: slug } }, limit: 1, depth: 1, populate: { products: { slug: true } } })
   return docs[0] ? toProject(docs[0]) : null
 })
 
 export const getProjects = cache(async (limit = 50) => {
-  const { docs } = await (await payloadClient()).find({ collection: 'projects', limit, depth: 1 })
+  const { docs } = await (await payloadClient()).find({ collection: 'projects', limit, depth: 1, populate: { products: { slug: true } } })
   return docs.map(toProject)
 })
 
