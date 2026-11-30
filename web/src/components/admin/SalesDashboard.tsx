@@ -10,9 +10,9 @@ import { fmtVnd } from '@/lib/pricing'
 const REVENUE_STATUSES = ['deposit_paid', 'paid', 'pending_confirm', 'processing', 'shipping', 'completed']
 const DAY = 86400e3
 
-export async function SalesDashboard() {
+/** Tải & tổng hợp số liệu (tách khỏi component để giữ phần render thuần) */
+async function loadDashboard(now = Date.now()) {
   const payload = await getPayload({ config })
-  const now = Date.now()
   const since30 = new Date(now - 30 * DAY).toISOString(), since60 = new Date(now - 60 * DAY).toISOString(), since90 = new Date(now - 90 * DAY).toISOString()
   const [orders, todo, newLeads, leads90, quotesSent, lowStock] = await Promise.all([
     payload.find({ collection: 'orders', where: { createdAt: { greater_than: since90 } }, limit: 5000, pagination: false, depth: 0,
@@ -49,6 +49,11 @@ export async function SalesDashboard() {
   const byPay = new Map<string, number>()
   for (const o of in30) byPay.set(o.paymentMethod || 'khác', (byPay.get(o.paymentMethod || 'khác') || 0) + o.total)
 
+  return { revenue, trend, in30, aov, newLeads, conv, quotesSent, count, byDay, maxDay, byPay, topList, lowStock }
+}
+
+export async function SalesDashboard() {
+  const { revenue, trend, in30, aov, newLeads, conv, quotesSent, count, byDay, maxDay, byPay, topList, lowStock } = await loadDashboard()
   const link = (path: string) => `/admin/collections/${path}`
   const statusLink = (s: string) => link(`orders?where[status][equals]=${s}`)
   return (
