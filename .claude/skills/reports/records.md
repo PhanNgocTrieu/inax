@@ -59,3 +59,25 @@
   - Memory `git-no-claude-attribution.md` + dòng trong MEMORY.md: lưu quy tắc để áp dụng ở các phiên sau.
 - Checks: `git config user.name` = pntrieu. Ba commit hiện có đều do pntrieu là author/committer nhưng có trailer Co-Authored-By của Claude. Claude Code đã nhận diện skill `git`.
 - Issues: Chưa commit skill mới. Ba commit đã push (6f06fcb, c41781c, a63447a) vẫn còn trailer Claude; xóa đi cần viết lại lịch sử và force push main, nên chưa làm.
+
+## 2026-12-01 02:30 +0700 — Push main; tạo nhánh feat/hoan-thien-du-an; hoàn thiện dự án theo skills (tự dev, tự test, tự fix)
+- Status: success (một số hạng mục để lại có lý do, xem Issues)
+- Changes (12 commit trên nhánh `feat/hoan-thien-du-an`, tất cả đứng tên pntrieu, không trailer Claude):
+  - `130ed43` (main, đã push): skill git + record.
+  - `2fa425e`: next 16.4.6, sharp 0.35.6, eslint-config-next 16.4.6, sửa ESLint flat config.
+  - `ad1b9ae`: sổ cái payments, tồn kho (inventory-movements), máy trạng thái đơn, coupon đếm khi chốt, RBAC 4 vai trò, customers, quotes B2B, rate-limit, cron, tìm không dấu, test int, migration có chuyển dữ liệu cũ.
+  - `23cfda0`: UX (giỏ sửa số lượng, checkout mobile, lọc theo URL, Esc/mega menu, /yeu-thich, /du-an/[slug], /bao-gia/[code], favicon, JSON-LD), sửa lint React Compiler.
+  - `0e69585`: seed:large tất định; lọc/phân trang server; texture qua /tex (trang nhẹ hơn ~90%, chống XSS SVG); sửa trùng mã báo giá.
+  - `c766d31`: 3D (tấm mẫu, lát sàn thẳng/so le/xương cá, phòng mẫu, thiết bị vệ sinh, model-viewer + AR), migration 3D.
+  - `d5f1e6b`: production không tạo đơn rác khi thiếu khóa cổng; ẩn cổng chưa dùng được.
+  - `dddfa23`, `b4d05bc`: dashboard bán hàng trong admin.
+  - `50c84d0`: email thông báo (SMTP), .env.example.
+  - `771f86f`: e2e Playwright viết lại (desktop + mobile); sửa ngăn bộ lọc mobile không cuộn được.
+  - `6805878`: overrides dompurify/happy-dom (audit 16 → 1 moderate).
+  - `98b9eea`: cập nhật 11 skill, README gốc, web/README, docs/TINH-NANG.md.
+- Checks: tsc sạch; eslint exit 0 (1 cảnh báo cũ texture.ts); vitest 35/35; Playwright e2e 18/18 (2 bỏ qua có chủ đích); pnpm build OK + chạy next start kiểm tra production; 40 kịch bản curl API; 5 webhook đồng thời ⇒ 1 giao dịch; RBAC qua REST; chuỗi migration trên DB trống + bản sao DB cũ; email qua SMTP sink; 3D trên Chrome; bộ lọc server khớp SQL 11/11; dữ liệu giả tất định.
+- Issues:
+  - Chưa làm (không có môi trường kiểm thử): PostgreSQL + R2, build Docker (Docker daemon tắt), GLB/USDZ thật cho AR.
+  - Chưa làm (ngoài phạm vi đợt này): biến thể giá riêng, vùng vận chuyển, Zalo ZNS, đối soát/hoàn tiền cổng, OTP khách, GA4.
+  - greenhabitat.db (DB dev cũ, schema cũ, tạo bằng push): lần chạy pnpm dev tới Payload sẽ đồng bộ schema mới, có thể hỏi xác nhận xóa bảng orders_payments cũ – nên sao lưu hoặc seed DB mới.
+  - Nhánh feat/hoan-thien-du-an chưa push, chưa merge vào main.
