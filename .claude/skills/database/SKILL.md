@@ -5,11 +5,12 @@ description: Thiết kế cơ sở dữ liệu hoàn chỉnh cho GreenHabitat (s
 
 # Database – GreenHabitat
 
-## Hiện trạng
-- SQLite file (`DATABASE_URL=file:./greenhabitat.db`) qua `@payloadcms/db-sqlite` (libsql). Payload tự sinh bảng: mỗi collection 1 bảng, field `array` → bảng con `<collection>_<field>`, `hasMany` text/select → bảng `_texts`/`_<field>`, relationship → bảng `_rels`.
-- 1 migration: `src/migrations/20261112_182750_initial.ts`.
-- Seed: `src/seed/data.json` (6 danh mục, 18 SP, 6 dự án, 8 thương hiệu) + `seed.ts` (upsert theo slug/code/email – chạy lại an toàn) + coupon `GREEN5`.
-- Thiếu so với đặc tả (`docs/TINH-NANG.md §5.2`): **Variant, Customer/PriceTier, Payment (bảng riêng), ShippingZone, Inventory, Quote (báo giá chính thức), Brand, Address**.
+## Hiện trạng (01/12/2026)
+- SQLite file (`DATABASE_URL=file:./greenhabitat.db`) qua `@payloadcms/db-sqlite` (libsql). Payload tự sinh bảng: mỗi collection 1 bảng, field `array` → bảng con `<collection>_<field>`, `hasMany` text/select → `<collection>_texts` / `<collection>_<field>`, relationship → `<collection>_rels`.
+- Migrations: `20261112_182750_initial` → `20261130_184016_sales_ledger_customers_quotes` (tạo payments/customers/quotes/inventory_movements, **chuyển dữ liệu** `orders_payments` cũ sang sổ cái) → `20261130_191134_product_3d_fields`. Đã kiểm thử: chuỗi đầy đủ trên DB trống, và migration số 2 trên bản sao DB cũ.
+- Đã có so với đặc tả: **Payment (sổ cái), Customer, Quote, InventoryMovement**. Còn thiếu: **Variant, PriceTier/PriceOverride, ShippingZone, Brand, Address, CouponRedemption** (lượt coupon hiện đếm bằng `usedCount` + cờ `couponCounted` trên đơn).
+- Seed: `pnpm seed` (demo 6 DM/18 SP/6 dự án, nối dự án ↔ SP theo tên vật liệu, bù `searchText`) và `pnpm seed:large` (bên dưới).
+- DB tự tạo bằng chế độ "push" của dev (`pnpm dev`) **không** chạy được `payload migrate` từ đầu (bảng đã tồn tại). Muốn giả lập production: DB trống + `NODE_ENV=production pnpm payload migrate`.
 
 ## Nguyên tắc
 1. **Thiết kế qua Payload collection** (không tạo bảng SQL tay) để admin, access control, migration và types luôn đồng bộ. SQL thô chỉ cho báo cáo/index.
@@ -76,12 +77,13 @@ Mục tiêu: đủ lớn để test hiệu năng lọc/phân trang/báo cáo, **
 | projects | 20 | liên kết 3–8 sản phẩm |
 | coupons | 8 | gồm mã hết hạn, hết lượt, theo danh mục |
 
-**Cách làm (đề xuất):**
-- Thư mục `web/src/seed/fixtures/` + `generate.ts` dùng PRNG có seed (tái dùng `rng(seed)` như `lib/texture.ts`, hoặc `@faker-js/faker` locale `vi` với `faker.seed(2026)`).
-- Lệnh: `pnpm seed` (dữ liệu demo nhỏ – hiện có) và `pnpm seed:large` (bộ lớn ở trên). Seed lớn **chỉ** chạy khi `NODE_ENV !== 'production'`.
-- Tạo bằng Payload Local API với `overrideAccess: true`, `context: { skipHooks: true }` cho tốc độ; sau đó tính lại `stock` từ movements.
-- Dữ liệu cá nhân **luôn giả** (tên ghép ngẫu nhiên họ + tên đệm + tên, SĐT/email không có thật).
-- Khi có Excel sản phẩm thật: viết `src/seed/import-excel.ts` map cột → products/variants, chạy idempotent theo SKU.
+**Đã hiện thực: `pnpm seed:large`** (`src/seed/large.ts`, chạy sau `pnpm seed`):
+- PRNG mulberry32 với `SEED` (mặc định 2026) ⇒ **tất định** (đã kiểm: 2 lần chạy cho cùng dấu vân tay dữ liệu).
+- 300 SP (6 danh mục, texture sinh theo loại), 120 khách (70% lẻ), 400 đơn trong 6 tháng (phân bố trạng thái thực tế, giao dịch khớp trạng thái, có giao dịch thất bại), 250 lead, 80 báo giá, 14 dự án. Quy mô đơn hợp lý (AOV ~85 triệu, ~4 tỷ/tháng).
+- Tên ghép họ + đệm + tên, SĐT `09…` sinh từ chỉ số, email `@example.com`, thương hiệu "Thương hiệu A…" (không dùng tên hãng thật).
+- Đơn mẫu tạo với `context.skipEffects` (không trừ kho, không gửi email), lead với `skipNotify`.
+- Chặn khi `NODE_ENV=production` trừ khi `ALLOW_FAKE_DATA=1` (bản demo). Chạy lại: bỏ qua nếu đã có SKU `GH-L…`.
+- Khi có Excel sản phẩm thật: viết `src/seed/import-excel.ts` map cột → products (và variants), idempotent theo SKU.
 
 ## Lộ trình SQLite → PostgreSQL
 1. Thêm `@payloadcms/db-postgres`, chọn adapter theo env: `DATABASE_URL.startsWith('postgres')`.

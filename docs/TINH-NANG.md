@@ -3,7 +3,7 @@
 **Khách hàng:** CÔNG TY TNHH THƯƠNG MẠI TNT THỊNH PHÁT – GREENHABITAT
 **Địa chỉ:** 267 Thái Văn Lung, Hòa Xuân, Đà Nẵng
 **Lĩnh vực:** Vật liệu xây dựng & trang trí nội thất
-**Trạng thái:** Giai đoạn 1 – UI/UX đã duyệt (prototype ở thư mục gốc) · Giai đoạn 2 – website thật + trang quản trị + thanh toán đã dựng xong, ở thư mục `web/` (xem `web/README.md`)
+**Trạng thái:** Giai đoạn 1 – UI/UX đã duyệt (prototype ở thư mục gốc) · Giai đoạn 2 – website thật + trang quản trị + thanh toán, đã hoàn thiện thêm hệ thống quản lý bán hàng, báo giá B2B và xem 3D (12/2026), ở thư mục `web/` (xem `README.md` gốc và `web/README.md`)
 
 ---
 
@@ -169,9 +169,10 @@ ShippingZone(id, provinces[], fee, free_threshold)
 |---|---|
 | 1 ✅ | Duyệt UI/UX trên prototype · chốt sitemap, màu sắc, chữ |
 | 2 ✅ (code) | Dựng Next.js + Payload CMS, API bán hàng, tích hợp VNPAY/MoMo/ZaloPay/VietQR/SePay (đang chạy chế độ mô phỏng) · còn lại: ảnh & dữ liệu thật |
-| 3 | Tích hợp thanh toán (sandbox → chạy thật), vận chuyển, thông báo ZNS/email |
+| 2+ ✅ (12/2026) | Hoàn thiện: sổ giao dịch, tồn kho, máy trạng thái đơn, phân quyền 4 vai trò, khách hàng, báo giá B2B → đơn, bảng điều khiển bán hàng, email, tìm không dấu, lọc theo URL, yêu thích, chi tiết dự án, xem vật liệu 3D/AR, dữ liệu giả cỡ lớn, test tự động |
+| 3 | Tích hợp thanh toán (sandbox → chạy thật), vận chuyển, thông báo ZNS (email đã xong), PostgreSQL + lưu ảnh R2 |
 | 4 | SEO, đo lường, thông báo Bộ Công Thương, kiểm thử, ra mắt |
-| 5 | Tài khoản nhà thầu + bảng giá riêng, blog, xem trước vật liệu trong phòng mẫu |
+| 5 | Tài khoản nhà thầu + bảng giá riêng, blog, cảnh phòng mẫu 3D chi tiết (bản đầu xem 3D đã có) |
 
 ---
 

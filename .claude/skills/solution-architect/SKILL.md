@@ -33,32 +33,35 @@ description: Vai trò Solution Architect cho GreenHabitat – kiến trúc tổn
 | # | Quyết định | Trạng thái |
 |---|---|---|
 | 001 | Next.js + Payload trong **một** app (admin + site + API) | Đã áp dụng |
-| 002 | SQLite cho dev/demo, **PostgreSQL** cho production | Đề xuất – làm trước go-live |
+| 002 | SQLite cho dev/demo, **PostgreSQL** cho production | Đề xuất – làm trước go-live (chưa làm: cần môi trường Postgres để kiểm thử) |
 | 003 | Giá tính lại ở server; giỏ hàng client chỉ lưu id/qty/variant | Đã áp dụng |
-| 004 | Thanh toán: IPN/callback là nguồn sự thật; sổ cái `payments` append-only, unique txn | Đề xuất (sửa S1/S2) |
-| 005 | Biến thể là collection riêng; tồn kho theo bút toán | Đề xuất |
-| 006 | 3D: model-viewer cho vật thể, R3F procedural cho vật liệu bề mặt, tải lười | Đề xuất |
+| 004 | Thanh toán: sổ cái `payments` append-only, unique txn; IPN & return đều so số tiền | ✅ Đã áp dụng |
+| 005 | Tồn kho theo bút toán (`inventory-movements`) ✅; biến thể là collection riêng ⏳ | Một phần |
+| 006 | 3D: model-viewer cho vật thể, R3F procedural cho vật liệu bề mặt, tải lười | ✅ Đã áp dụng |
 | 007 | Khách hàng tách khỏi `users` (nhân viên); đăng nhập khách bằng OTP | Đề xuất (giai đoạn 5) |
 | 008 | Ảnh/model trên R2 + CDN, không lưu trên đĩa app khi nhiều instance | Đề xuất |
+| 009 | Lọc/phân trang danh sách SP phía server theo URL; texture phục vụ qua file cache thay data-URI | ✅ Đã áp dụng (trang nhẹ hơn ~90%) |
+| 010 | Không tạo bản ghi trước khi mọi kiểm tra (giá, phương thức khả dụng) đã qua | ✅ Đã áp dụng |
 
 ## Kết quả review mã nguồn (01/12/2026)
 **Điểm mạnh:** cấu trúc gọn, tách `lib/shop.ts` khỏi route; giá tính server-side; token truy cập đơn; xác thực chữ ký 3 cổng (có test); honeypot form; DTO cho client; ISR; Docker standalone + volume `/data`; migration production; admin tiếng Việt; `tsc` sạch.
 
-**Rủi ro (gộp – chi tiết trong skill liên quan):**
-| Mức | Hạng mục | Mô tả | Skill |
+**Rủi ro & trạng thái sau đợt hoàn thiện (nhánh `feat/hoan-thien-du-an`):**
+| Mức | Hạng mục | Mô tả | Trạng thái |
 |---|---|---|---|
-| 🔴 | Thanh toán | Ghi nhận thanh toán không nguyên tử (cộng trùng), return URL không kiểm số tiền, so chữ ký không constant-time | `payments`, `sales-oms` |
-| 🔴 | Tồn kho | Không kiểm tra/trừ kho | `sales-oms` |
-| 🔴 | Phụ thuộc | `pnpm audit --prod`: **next 16.4.1 → cần ≥ 16.4.5** (7 lỗ hổng moderate: rò rỉ/đầu độc cache, cookie HttpOnly, bypass SVG image optimizer); **sharp 0.35.4 → ≥ 0.35.5** (high, librsvg); dompurify (low, qua admin Payload); happy-dom/esbuild chỉ ở dev | `devops` |
-| 🟠 | Phân quyền | `staff` = mọi người đăng nhập; chưa có vai trò kho | `backend-cms` |
-| 🟠 | Lạm dụng | Không rate-limit form lead, checkout, tra cứu đơn (mã đơn chỉ 4 số ngẫu nhiên/ngày + SĐT) | `backend-cms` |
-| 🟠 | Coupon | Đếm lượt khi tạo đơn, không nguyên tử | `sales-oms` |
-| 🟠 | Dữ liệu | Thiếu Variant/Customer/Payment/Shipping zone; Request không liên kết SP | `database` |
-| 🟡 | Khả năng mở rộng | Trang danh sách tải tới 500 SP rồi lọc ở client | `frontend` |
-| 🟡 | Chất lượng | ESLint hỏng (`@eslint/eslintrc` không có trong deps); e2e là boilerplate sai ("Payload Blank Template"); `tests/int/api.int.spec.ts` gần như rỗng | `qa-testing` |
-| 🟡 | Cấu hình | `siteUrl()` ưu tiên `NEXT_PUBLIC_SITE_URL` (gắn lúc build) → sai cổng/domain là redirect hỏng | `devops` |
-| 🟡 | Vận hành | Chưa có email, giám sát lỗi, backup tự động, job dọn đơn treo | `devops` |
-| ⚪ | SEO/pháp lý | Thiếu favicon/OG, BreadcrumbList, chính sách là "nội dung mẫu", chưa đăng ký Bộ Công Thương | `frontend` |
+| 🔴 | Thanh toán | Cộng trùng, return không kiểm tiền, so chữ ký không constant-time | ✅ |
+| 🔴 | Tồn kho | Không kiểm tra/trừ kho | ✅ |
+| 🔴 | Phụ thuộc | next 16.4.1, sharp 0.35.4, dompurify, happy-dom | ✅ next 16.4.6, sharp 0.35.6, overrides; `pnpm audit --prod` còn 1 moderate (esbuild trong drizzle-kit, chỉ lúc tạo migration) |
+| 🟠 | Phân quyền | `staff` = mọi người | ✅ RBAC 4 vai trò, kiểm thử bằng REST |
+| 🟠 | Lạm dụng | Không rate-limit | ✅ (bộ nhớ – nhiều instance cần Redis/Cloudflare) |
+| 🟠 | Coupon | Đếm khi tạo đơn | ✅ |
+| 🟠 | Dữ liệu | Thiếu Customer/Payment/Quote… | ✅ một phần (còn Variant, ShippingZone, Brand) |
+| 🟡 | Mở rộng | Danh sách tải 500 SP + texture inline | ✅ server-side + `/tex` |
+| 🟡 | Chất lượng | ESLint hỏng, e2e boilerplate | ✅ lint sạch, 35 unit/int + 18 e2e |
+| 🟡 | Cấu hình | `NEXT_PUBLIC_SITE_URL` gắn lúc build | Giữ nguyên – ghi trong skill `devops` |
+| 🟡 | Vận hành | Email, giám sát, backup, job đơn treo | ✅ email + cron; ⏳ Sentry, backup tự động |
+| 🔴 | Hạ tầng | SQLite + media trên đĩa | ⏳ PostgreSQL + R2 chưa làm (không có môi trường để kiểm thử) |
+| ⚪ | SEO/pháp lý | favicon, BreadcrumbList, chính sách mẫu, Bộ Công Thương | 🟡 SEO kỹ thuật xong; pháp lý chờ khách |
 
 ## Yêu cầu phi chức năng (mục tiêu)
 - **Hiệu năng:** LCP < 2,5s trên 4G cho trang chủ/SP; TTFB < 300ms (ISR); JS trang SP < 200 KB gz (không tính 3D lười).
@@ -70,10 +73,10 @@ description: Vai trò Solution Architect cho GreenHabitat – kiến trúc tổn
 ## Lộ trình kỹ thuật
 | Giai đoạn | Hạng mục kỹ thuật |
 |---|---|
-| **3a – Nền tảng an toàn** (trước khi nhận tiền thật) | Nâng next/sharp · sửa S1–S5 · RBAC · rate-limit · PostgreSQL + R2 · email · Sentry · backup · ESLint + e2e thật |
-| **3b – Vận hành bán hàng** | Variant + tồn kho · shipping zones · job đơn treo/đối soát · thông báo ZNS · dashboard báo cáo · import Excel SP |
-| **4 – Ra mắt** | SEO (path danh mục, BreadcrumbList, OG) · GA4/Pixel + consent · Bộ Công Thương · load test · kiểm thử bảo mật |
-| **5 – Tăng trưởng** | Khách hàng/OTP + bảng giá B2B · báo giá → đơn · 3D viewer + room visualizer + AR · blog · tải CAD/texture |
+| **3a – Nền tảng an toàn** | ✅ vá phụ thuộc, S1–S7, RBAC, rate-limit, email, lint/e2e · ⏳ PostgreSQL + R2, Sentry, backup tự động |
+| **3b – Vận hành bán hàng** | ✅ tồn kho, cron, dashboard, khách hàng, báo giá B2B · ⏳ variants, shipping zones, ZNS, đối soát cổng, import Excel |
+| **4 – Ra mắt** | ✅ SEO kỹ thuật · ⏳ GA4/Pixel + consent, Bộ Công Thương, load test, pentest, Docker build trên CI |
+| **5 – Tăng trưởng** | ✅ 3D/AR bản đầu · ⏳ tài khoản khách OTP + bảng giá, cảnh phòng GLB, blog, tải CAD/texture |
 
 ## Cách làm việc của SA trong repo này
 - Thay đổi xuyên module (DB + API + UI) ⇒ viết ADR ngắn + cập nhật skill liên quan trước khi code.

@@ -9,37 +9,46 @@ description: Làm việc với Payload CMS 3 của GreenHabitat – collections,
 - Admin user = `users`; i18n `vi` (mặc định) + `en`; editor Lexical; `sharp`.
 - DB: `sqliteAdapter({ client: { url: DATABASE_URL }, prodMigrations: migrations })` → dev tự push schema, production chạy `src/migrations` khi khởi động.
 - `onInit`: nếu `SEED_ON_INIT=1` và chưa có danh mục → `seed(payload)`.
-- Thứ tự `collections` = thứ tự hiển thị trong admin. Nhóm admin: **Bán hàng** (Orders, Requests, Coupons) · **Sản phẩm** (Products, Categories) · **Nội dung** (Projects, Media) · **Hệ thống** (Users, Settings).
+- `email`: `nodemailerAdapter` khi có `SMTP_HOST` (không có ⇒ Payload ghi email ra log). `admin.components.beforeDashboard`: dashboard bán hàng.
+- Thứ tự `collections` = thứ tự hiển thị trong admin. Nhóm admin: **Bán hàng** (Orders, Quotes, Requests, Customers, Payments, Coupons) · **Sản phẩm** (Products, Categories, InventoryMovements) · **Nội dung** (Projects, Media) · **Hệ thống** (Users, Settings).
 
 ## Collections hiện có
 | Slug | Điểm cần biết |
 |---|---|
-| `products` | Tabs: Thông tin chung / Giá & kho / Phân loại & lọc / Thông số & tài liệu. `price` (đã VAT), `oldPrice`, `unit` (m², cái, bộ, m, thùng, hộp), `boxM2`, `stock`, `sizes[]`, `finishes[]` (text hasMany – **chưa phải biến thể**), `rooms`, `color`, `badges`, `specs[]`, `documents[]`, `published`, `featured`, `texture` (JSON). Đọc công khai chỉ khi `published = true`. |
+| `products` | Tabs: Thông tin chung / Giá & kho / Phân loại & lọc / Thông số, tài liệu & 3D. `price` (đã VAT, chỉ editor/admin sửa), `oldPrice`, `unit`, `boxM2`, `stock` (tự trừ theo đơn), `sizes[]`, `finishes[]` (chưa phải biến thể), `rooms`, `color`, `badges`, `specs[]`, `documents[]`, `model3d` (.glb), `arModel` (.usdz), `layout`, `searchText` (ẩn, hook tự sinh, không dấu). Đọc công khai khi `published`. |
 | `categories` | Phẳng (chưa có `parent`), `order`, `texture`. |
-| `projects` | `products` (relationship hasMany), `cover`, `gallery`. |
-| `orders` | Mã `GHyymmddxxxx`, `status`, `items[]` (snapshot tên/giá), `payments[]` (lịch sử giao dịch, readOnly), `paidAmount`, `amountDue`, `accessToken` (ẩn), `vat{}`. Chỉ tạo qua API checkout (`overrideAccess`). Xóa: admin. |
-| `requests` | CRM mini: `type` quote/sample/visit/contact/newsletter, `status` new→contacted→quoted→won/lost, `assignee`. `products` đang là **text tự do**. |
-| `coupons` | `percent|fixed`, `maxDiscount`, `minSubtotal`, `usageLimit`, `usedCount`, `expiresAt`, `active`. Mã tự upper-case. |
-| `media` | Upload ảnh/PDF/ZIP, sizes `thumb 400 / card 900 / large 1800`, `staticDir = MEDIA_DIR || 'media'`. |
-| `users` | `auth: true`, `role`: admin / sales / editor. Chỉ admin đổi role. |
-| Global `settings` | Công ty, phí ship, COD, % cọc, `enabledPayments`, tài khoản VietQR. Đọc công khai, chỉ admin sửa. |
+| `projects` | `products` (relationship), `cover`, `gallery`, `location`, `description`. |
+| `orders` | Mã `GHyymmddxxxx`; `status` (máy trạng thái – hook chặn bước sai); `items[]` snapshot; `transactions` (join → `payments`); `statusHistory[]`; `paidAmount` (tính từ sổ cái, chỉ admin sửa tay); `customer`, `quote`; cờ ẩn `stockCommitted`, `couponCounted`. |
+| `payments` | **Sổ cái chỉ thêm**: `dedupeKey` = `provider:transactionId` UNIQUE; không ai sửa/xóa qua API. |
+| `inventory-movements` | Bút toán kho (sale/release/purchase/adjust/return). Tạo thủ công (kho) ⇒ hook cộng vào `products.stock`. |
+| `customers` | Tạo/gộp theo SĐT từ đơn & lead (`upsertCustomer`), `type` retail/contractor/architect/dealer, thống kê số đơn/chi tiêu, join đơn/lead/báo giá. |
+| `quotes` | Báo giá B2B: hạng mục (SP, SL làm tròn theo hộp, `customPrice` hoặc giá niêm yết − chiết khấu), phí ship, % cọc, hiệu lực, `link` (ảo) gửi khách; trạng thái draft→sent→accepted/expired→converted. |
+| `requests` | CRM lead: `type`, `status`, `assignee`, `customer`, `productRefs` (liên kết SP), `source` (trang gửi), join `quotes`. |
+| `coupons` | `percent|fixed`, `maxDiscount`, `minSubtotal`, `usageLimit`, `usedCount` (chỉ tăng khi đơn được chốt), `startsAt`, `expiresAt`, `active`. |
+| `media` | Ảnh/PDF/ZIP/GLB/USDZ, sizes `thumb/card/large`, `staticDir = MEDIA_DIR || 'media'`. |
+| `users` | Nhân viên, `role`: admin / sales / warehouse / editor. |
+| Global `settings` | Công ty, phí ship, COD, % cọc, `enabledPayments`, tài khoản VietQR. |
 
-Helpers: `collections/access.ts` (`anyone`, `staff` = mọi user đăng nhập, `adminOnly`), `collections/fields.ts` (`slugField()` tự sinh slug bỏ dấu, `textureField`, `ROOM_OPTIONS`, `COLOR_OPTIONS`).
+Helpers: `collections/access.ts` (`anyone`, `staff`, `adminOnly`, `hasRole(...)`, `fieldHasRole(...)`, `ROLE_OPTIONS`), `collections/fields.ts` (`slugField()`, `slugify`, `textureField`, options).
 
-## ⚠️ Vấn đề đã biết
-1. **Phân quyền thô:** `staff` = bất kỳ ai đăng nhập ⇒ biên tập viên sửa được đơn hàng, mã giảm giá. Cần RBAC theo vai trò (xem bảng dưới).
-2. Không có hook nghiệp vụ: không trừ kho, không kiểm tra chuyển trạng thái đơn hợp lệ, không ghi lịch sử thay đổi trạng thái.
-3. `Requests.products` là text → không chuyển báo giá thành đơn được.
-4. Chưa có email adapter (quên mật khẩu admin, xác nhận đơn).
+## Phân quyền (đã áp dụng – admin luôn được phép)
+| Vai trò | Sản phẩm/Danh mục | Đơn hàng | Khách/Lead/Báo giá | Coupon | Dự án/Media | Giao dịch | Kho |
+|---|---|---|---|---|---|---|---|
+| `sales` | R | R/U | CRUD (xóa: admin) | R | R (upload media) | R | R |
+| `warehouse` | R, U `stock` (không sửa được giá) | R/U | – | – | – | – | R/C |
+| `editor` | CRUD (trừ xóa SP) | – | – | – | CRUD | – | – |
+Đã kiểm thử bằng REST: editor bị 403 ở đơn/khách/coupon; warehouse PATCH `price` bị bỏ qua, `stock` được nhận.
 
-## RBAC đề xuất
-| Vai trò | Sản phẩm/Danh mục | Đơn hàng | Yêu cầu (CRM) | Coupon | Nội dung | Users/Settings |
-|---|---|---|---|---|---|---|
-| `admin` | CRUD | CRUD | CRUD | CRUD | CRUD | CRUD |
-| `sales` | R | R/U (trạng thái, ghi chú) | R/U | R | R | – |
-| `warehouse` (mới) | R, U `stock` | R, U `processing→shipping` | – | – | – | – |
-| `editor` | CRUD (trừ giá?) | – | – | – | CRUD | – |
-Viết dạng `const hasRole = (...roles) : Access => ({ req }) => roles.includes(req.user?.role)` trong `access.ts`; field-level `access.update` cho `price`, `status`.
+## Hook đang chạy
+- `products.beforeChange`: sinh `searchText` (bỏ qua khi `context.skipSearch`).
+- `orders.beforeChange`: chặn chuyển trạng thái sai (`canTransition`), ghi `statusHistory` (bỏ qua bằng `context.skipTransitionCheck` – chỉ dùng khi thật cần).
+- `orders.afterChange`: `applyOrderEffects` (trừ/trả kho, đếm lượt coupon) + email (`notifyOrderCreated/Status`). `context.skipEffects` / `context.skipNotify` để tắt (seed).
+- `requests.afterChange`: email lead cho nhân viên. `quotes.beforeChange`: mã BG, token, tính giá & tổng.
+- `inventory-movements.afterChange`: nhập kho thủ công ⇒ cộng `stock`.
+
+## Admin
+- `admin.components.beforeDashboard` → `components/admin/SalesDashboard.tsx`. Thêm/đổi component admin ⇒ `pnpm generate:importmap` và commit `importMap.js`.
+- Style admin: `src/app/(payload)/custom.scss` (dùng biến `--theme-elevation-*` để hợp cả sáng/tối).
 
 ## Quy trình đổi schema
 1. Sửa collection trong `src/collections/*.ts` (label tiếng Việt, `admin.description` khi cần giải thích).
@@ -53,10 +62,11 @@ Viết dạng `const hasRole = (...roles) : Access => ({ req }) => roles.include
 - Đọc body bằng `await req.json().catch(() => null)`; **cắt độ dài mọi chuỗi** (`str(v, max)`), whitelist enum.
 - Khi dùng `overrideAccess: true` phải tự xác thực: token đơn (`accessToken`), chữ ký cổng TT, API key webhook.
 - Lỗi validate trả `422` + `{ error, fieldErrors }` bằng tiếng Việt; lỗi cổng `502/503`.
-- Thêm rate-limit (chưa có) cho `request`, `checkout`, `tra-cuu`.
+- Rate-limit: `limited(req, 'checkout' | 'request' | 'lookup' | 'price' | 'quote')` từ `_util.ts` (bộ nhớ, 1 instance; nhiều instance ⇒ Redis/Cloudflare). `RATE_LIMIT_DISABLED=1` chỉ cho test, không có tác dụng ở production.
+- Thứ tự an toàn: kiểm tra mọi thứ (giá, phương thức thanh toán khả dụng…) **trước** khi tạo bản ghi, để không để lại đơn rác.
 
-## Hook nên thêm (theo thứ tự ưu tiên)
-- `orders.beforeChange`: kiểm tra máy trạng thái (xem `sales-oms`), ghi `statusHistory[]` (ai, lúc nào).
-- `orders.afterChange`: khi `paid|deposit_paid|pending_confirm` → trừ/giữ kho, gửi email/ZNS, revalidate.
-- `products.afterChange`: `revalidatePath('/san-pham/' + slug)` thay vì chờ ISR 60s; cập nhật `searchText` (bỏ dấu).
-- `requests.afterChange`: thông báo Zalo/Telegram cho sales khi có lead mới.
+## Còn lại
+- Collection `product-variants` (giá/tồn kho theo size × bề mặt), `shipping-zones`, `brands`, `categories.parent`.
+- Nút hành động nhanh trong danh sách đơn (xác nhận COD, bắt đầu giao), in phiếu giao, xuất Excel.
+- Plugin 2FA / SSO cho admin; nhật ký truy cập admin.
+

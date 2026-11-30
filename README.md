@@ -24,6 +24,7 @@ cd web
 pnpm install
 cp .env.example .env      # điền PAYLOAD_SECRET (openssl rand -hex 32) và SEED_ADMIN_PASSWORD
 pnpm seed                 # dữ liệu mẫu: 6 danh mục, 18 sản phẩm, 6 dự án, mã GREEN5, tài khoản admin
+pnpm seed:large           # (tuỳ chọn) thêm dữ liệu giả cỡ lớn: 300 SP, 120 khách, 400 đơn, 250 lead, 80 báo giá
 pnpm dev                  # http://localhost:3000 · quản trị: http://localhost:3000/admin
 ```
 
@@ -35,26 +36,34 @@ Hướng dẫn chi tiết về API bán hàng, cấu hình cổng thanh toán th
 
 ## Công nghệ
 
-Next.js 16.4 (App Router, Turbopack) · React 19 · Payload CMS 3.93 (admin tiếng Việt, REST/GraphQL) · SQLite cho dev/demo, PostgreSQL cho production (kế hoạch) · VNPAY, MoMo, ZaloPay, VietQR + SePay · Vitest, Playwright · Docker (Next standalone, dữ liệu bền trong volume `/data`).
+Next.js 16.4 (App Router, Turbopack) · React 19 · Payload CMS 3.93 (admin tiếng Việt, REST/GraphQL) · SQLite cho dev/demo, PostgreSQL cho production (kế hoạch) · VNPAY, MoMo, ZaloPay, VietQR + SePay · three.js / React Three Fiber / model-viewer (3D, AR) · email qua SMTP · Vitest, Playwright · Docker (Next standalone, dữ liệu bền trong volume `/data`).
 
 ## Tính năng hiện có
 
-- Trang chủ kiểu tạp chí, mega menu, tìm kiếm tức thì, mua theo không gian.
-- Danh sách sản phẩm có bộ lọc (không gian, màu, giá, bề mặt, xuất xứ), sắp xếp, phân trang.
-- Trang chi tiết: chọn kích thước/bề mặt, **máy tính diện tích → số hộp**, đặt mẫu, báo giá số lượng lớn, thông số, tài liệu.
-- Giỏ hàng (lưu trên trình duyệt) và checkout 1 trang: 3 cách giao hàng, 7 phương thức thanh toán, mã giảm giá, xuất VAT. Giá luôn được tính lại ở server.
-- Trang đơn hàng có QR chuyển khoản, tiến trình đơn, tự cập nhật khi nhận tiền. Khách tra cứu đơn bằng mã đơn + số điện thoại.
-- Quản trị: sản phẩm, danh mục, dự án, đơn hàng (lịch sử giao dịch), yêu cầu báo giá/đặt mẫu/đặt lịch (CRM mini), mã giảm giá, nhân viên, cài đặt website.
+**Website khách hàng**
+- Trang chủ kiểu tạp chí, mega menu sản phẩm và không gian, tìm kiếm tức thì **không cần gõ dấu** (theo tên, mã SP, thương hiệu, danh mục).
+- Danh sách sản phẩm lọc theo không gian, màu, giá, bề mặt, xuất xứ; bộ lọc nằm trên URL (chia sẻ được, bấm Back vẫn giữ).
+- Trang chi tiết: chọn kích thước/bề mặt, **máy tính diện tích → số hộp**, đặt mẫu, báo giá số lượng lớn, tab **3D**: xem tấm mẫu, lát 3×3 m theo kích thước thật (thẳng, so le, xương cá), phòng mẫu, thiết bị vệ sinh, AR khi có file 3D.
+- Giỏ hàng: sửa số lượng trực tiếp (tự làm tròn theo hộp), tự cập nhật giá mới nhất. Checkout 1 trang, thanh đặt hàng dính đáy trên điện thoại, xuất VAT.
+- Trang đơn hàng có QR chuyển khoản và tiến trình đơn. Tra cứu đơn bằng mã đơn + SĐT. Email xác nhận đơn và thanh toán.
+- Trang yêu thích, chi tiết dự án (kèm vật liệu đã dùng), trang báo giá B2B cho khách chấp nhận và đặt cọc online.
+
+**Quản lý bán hàng (/admin)**
+- Bảng điều khiển: doanh thu 30 ngày, đơn đã chốt, lead mới, báo giá chờ khách, việc cần xử lý, sản phẩm bán chạy, tồn kho thấp.
+- Đơn hàng: quy trình trạng thái có kiểm soát, lịch sử trạng thái, sổ giao dịch chống ghi trùng, tự trừ và trả kho, tự hủy đơn quá hạn thanh toán.
+- Khách hàng tự gộp theo số điện thoại; yêu cầu báo giá/đặt mẫu/đặt lịch (CRM mini); báo giá B2B có giá riêng và chiết khấu, khách chấp nhận thì thành đơn.
+- Phân quyền: quản trị, bán hàng, kho, biên tập nội dung. Email thông báo đơn mới, thanh toán và lead cho nhân viên.
 
 ## Việc cần làm tiếp
 
-Kết quả review và kiểm thử ngày 01/12/2026, chi tiết trong `.claude/skills/solution-architect`:
+Đợt hoàn thiện 12/2026 đã xử lý các rủi ro chính (thanh toán, tồn kho, phân quyền, lỗ hổng phụ thuộc, hiệu năng, UX mobile). Còn lại:
 
-1. **Trước khi nhận tiền thật:** nâng `next` lên ≥ 16.4.5 và `sharp` lên ≥ 0.35.5 (lỗ hổng bảo mật) · sửa ghi nhận thanh toán (chống cộng trùng, kiểm tra số tiền) · kiểm tra và trừ tồn kho · phân quyền theo vai trò · giới hạn tần suất form · chuyển sang PostgreSQL + lưu ảnh trên R2/S3 · email xác nhận · backup và giám sát.
-2. **Vận hành bán hàng:** biến thể sản phẩm có giá/tồn kho riêng, vùng vận chuyển, báo giá B2B chuyển thành đơn, thông báo Zalo ZNS, báo cáo doanh thu.
-3. **Trải nghiệm:** tìm kiếm không dấu, nhập số lượng trong giỏ, thanh đặt hàng dính đáy trên mobile, bộ lọc lưu vào URL, trang yêu thích, trang chi tiết dự án.
-4. **Ra mắt:** SEO, đo lường, thông báo website với Bộ Công Thương, chính sách chính thức.
-5. **Tăng trưởng:** tài khoản nhà thầu + bảng giá riêng, xem vật liệu 3D, phòng mẫu, AR.
+1. **Hạ tầng trước khi nhận tiền thật:** chuyển PostgreSQL + lưu ảnh trên R2/S3 (cần môi trường để kiểm thử), backup tự động, Sentry, lên lịch gọi `/api/shop/cron`, đối soát giao dịch với cổng, khóa cổng thanh toán thật.
+2. **Bán hàng:** biến thể sản phẩm có giá/tồn kho riêng, vùng vận chuyển, Zalo ZNS, hóa đơn điện tử, nhập sản phẩm từ Excel.
+3. **Ra mắt:** GA4/Pixel (kèm đồng ý cookie), thông báo website với Bộ Công Thương, chính sách chính thức, ảnh và dữ liệu thật.
+4. **Tăng trưởng:** tài khoản khách đăng nhập OTP + bảng giá nhà thầu, cảnh phòng mẫu 3D chi tiết, blog.
+
+Chi tiết từng hạng mục ở `.claude/skills/solution-architect`.
 
 ## Tài liệu cho từng vai trò (`.claude/skills/`)
 
@@ -71,18 +80,20 @@ Kết quả review và kiểm thử ngày 01/12/2026, chi tiết trong `.claude/
 | `solution-architect` | Kiến trúc, ADR, bảo mật, phi chức năng, lộ trình |
 | `qa-testing` | Smoke test, kịch bản API, script kiểm thử UI bằng Chrome |
 | `devops` | Môi trường, Docker, triển khai, nâng cấp, backup |
+| `git` | Quy tắc commit/PR (đứng tên pntrieu) |
 | `reports` | Ghi nhận kết quả sau mỗi yêu cầu |
 
 ## Kiểm thử
 
 ```bash
 cd web
-./node_modules/.bin/tsc --noEmit                                                     # typecheck
-pnpm exec vitest run --config ./vitest.config.mts tests/int/payments.int.spec.ts     # chữ ký cổng thanh toán
-node ../.claude/skills/qa-testing/ux-smoke.mjs /tmp/gh-shots http://localhost:3000   # kiểm thử UI (tạo đơn thật trong DB dev)
+./node_modules/.bin/tsc --noEmit && pnpm lint      # typecheck + lint
+pnpm test:int                                     # 35 test: giá, đơn hàng/thanh toán (DB tạm), chữ ký cổng, 3D
+pnpm test:e2e                                     # 18 test Playwright desktop + mobile (tự chạy server riêng cổng 3301)
+pnpm build                                        # build production
 ```
 
-`pnpm lint` và bộ e2e Playwright hiện chưa chạy được. Cách sửa có trong skill `qa-testing`.
+`pnpm test:e2e` dùng Chrome cài sẵn trên máy (đặt `PW_CHANNEL=chromium` nếu dùng trình duyệt của Playwright). Cần dừng `pnpm dev` khác trong cùng thư mục trước khi chạy.
 
 ## Cần doanh nghiệp cung cấp
 

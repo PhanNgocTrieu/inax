@@ -13,25 +13,22 @@ Khách mua vật liệu cần **thấy vật liệu trong không gian**: gạch/
 | **Vật liệu bề mặt** (≈80% SP): gạch, đá, sàn gỗ, tấm ốp, sơn | Terrazzo Venezia 60×60, Calacatta 80×160, sàn sồi | **Thủ tục (procedural)**: hình học sinh bằng code (viên gạch/tấm/thanh ván có vát cạnh, ron), vật liệu PBR từ ảnh/texture | Ảnh albedo seamless (+ normal, roughness nếu có), kích thước viên (mm), kiểu lát |
 | **Vật thể** : thiết bị vệ sinh, vòi, phụ kiện | Lavabo Oval 560×360, Bồn cầu Aqua, Vòi Brushed Gold | **Model glTF/GLB** từ hãng (INAX/TOTO… thường có), dựng Blender, hoặc photogrammetry | `.glb` (web), `.usdz` (AR iOS) |
 
-## Kiến trúc đề xuất
+## Đã hiện thực (12/2026)
 ```
-products (Payload) ── model3d → media (.glb)          ┐
-                   ── arModel → media (.usdz)          │  field mới (migration)
-                   ── materialMaps { albedo, normal, roughness } → media
-                   ── tileSize { w, h, thicknessMm }   │
-                   ── layout: straight|offset|herringbone|chevron
-components/three/
-  ProductViewer.tsx     <model-viewer> cho vật thể (GLB + AR, poster, lazy)  hoặc R3F
-  MaterialPreview.tsx   R3F: tấm mẫu 3D xoay được, đổi bề mặt/ron, ánh sáng HDRI
-  RoomVisualizer.tsx    R3F: phòng mẫu (tắm/bếp/khách/ngoài trời), click sàn/tường → gán vật liệu
-lib/three/
-  tileGeometry.ts       sinh InstancedMesh viên gạch theo tileSize + layout + ron
-  materialFromProduct.ts  ProductView → MeshPhysicalMaterial (ảnh thật > texture.ts)
-  textureCanvas.ts      chuyển SVG texture.ts → CanvasTexture (placeholder khi chưa có ảnh)
+products: model3d (.glb) · arModel (.usdz) · layout (straight|offset|herringbone)   ← migration 20261130_191134
+lib/three/surface.ts        HÀM THUẦN + test: parseTileSize ("60×60 cm", "1900×190×14 mm"…), finishPBR,
+                            defaultLayout, layoutTiles (thẳng / so le / xương cá chuẩn), fixtureKindOf, tilesPerM2
+components/three/parts.tsx  useSourceImage, useTileTexture (canvas: ảnh nguồn + ron, repeat theo kích thước thật),
+                            TiledPlane, Herringbone (InstancedMesh + clipping), SampleTile, Fixture (lavabo/bồn cầu/vòi lathe)
+components/three/Viewer3D   Canvas R3F (frameloop="demand", dpr ≤ 1.75, ACES), chế độ Tấm mẫu · Lát 3×3 m · Trong phòng
+                            (sàn/tường), chọn kiểu lát & bề mặt; có model3d ⇒ <model-viewer> + AR; không WebGL ⇒ fallback
+ProductDetail → Gallery     nút "3D" khi SP có kích thước / là thiết bị vệ sinh / có model3d; Viewer3D qua next/dynamic ssr:false
+types/model-viewer.d.ts     khai báo JSX cho <model-viewer>
 ```
-- **Thư viện:** `three` + `@react-three/fiber` + `@react-three/drei` (Environment, OrbitControls, ContactShadows, useGLTF, useTexture) cho visualizer; `@google/model-viewer` cho viewer vật thể + AR (WebXR/Scene Viewer Android, Quick Look iOS) – ít code nhất.
-- **Chỉ tải phía client & khi cần:** `dynamic(() => import(...), { ssr: false })`, chỉ mount khi khách bấm tab "3D / Xem trong phòng" (IntersectionObserver). Không đưa three.js vào bundle trang chủ.
-- Gallery hiện tại (`ProductDetail.tsx → Gallery`) thêm 1 thumbnail "3D" / "Trong phòng"; giữ ảnh làm mặc định (LCP).
+- Đã kiểm thử: tải lười (7 chunk JS chỉ tải khi bấm 3D), cả 4 nhóm SP vẽ ra nội dung, không lỗi console, e2e "xem 3D".
+- Ảnh nguồn: ảnh thật `images[0]`; chưa có ảnh ⇒ `/tex/<key>.svg` (texture.ts) nạp bằng ImageLoader.
+- Bản phòng mẫu hiện là hình khối đơn giản (sàn 4×4 m, 2 tường, sofa/bàn để ước lượng tỉ lệ).
+- Chưa kiểm thử đầu-cuối với file .glb/.usdz thật (chưa có model). Khi có: upload vào Media → gán `model3d`/`arModel` → mở tab 3D.
 
 ## Vật liệu bề mặt – chi tiết
 - **UV theo kích thước thật:** 1 đơn vị three = 1 m; viên 600×600 mm ⇒ `repeat = roomSize / 0.6`. Đọc `tileSize` (field mới); tạm thời parse `sizes[0]` (`"60×60 cm"`, `"80×160 cm"`, `"7.5×15 cm"`) bằng regex `(\d+(?:[.,]\d+)?)\s*×\s*(\d+(?:[.,]\d+)?)\s*(mm|cm)`.
@@ -48,10 +45,10 @@ lib/three/
 4. Upload vào Media (thêm mimeType `model/gltf-binary`, `model/vnd.usdz+zip` vào `collections/Media.ts`) và gán `model3d`/`arModel`. Production nên để trên R2/S3 + CDN, header `Cache-Control: immutable`.
 5. Poster: render ảnh PNG từ model làm `poster` (LCP & khi chưa tải 3D).
 
-## Room visualizer (giai đoạn 5)
-- 4 cảnh tương ứng `ROOMS` (`lib/constants.ts`): phòng tắm, bếp, khách, ngoài trời. Mỗi cảnh = 1 GLB (≤ 3 MB) có mesh đặt tên `surface:floor`, `surface:wall-a`, `surface:counter`… + ánh sáng nướng sẵn (lightmap) để nhẹ.
-- Khách chọn bề mặt → chọn SP (lọc theo `rooms` và danh mục) → áp `materialFromProduct`. Nút "Thêm tất cả vào giỏ" + "Nhận báo giá cho phối cảnh này" (gửi `requests` kèm danh sách SP và ảnh chụp canvas `toDataURL`).
-- Lưu cấu hình phối cảnh vào URL (`?floor=<slug>&wall=<slug>`) để chia sẻ qua Zalo.
+## Room visualizer – bước tiếp
+- Thay phòng khối hiện tại bằng 4 cảnh GLB theo `ROOMS` (≤ 3 MB, lightmap nướng sẵn), mesh đặt tên `surface:floor`, `surface:wall-a`, `surface:counter`…
+- Cho chọn SP khác cho từng bề mặt (lọc theo `rooms`/danh mục), "Thêm tất cả vào giỏ", "Nhận báo giá cho phối cảnh này" (gửi `requests` kèm `productIds` + ảnh `canvas.toDataURL` – Canvas đã bật `preserveDrawingBuffer`).
+- Lưu cấu hình vào URL (`?floor=<slug>&wall=<slug>`) để chia sẻ qua Zalo. Poster PNG cho model vật thể.
 
 ## Hiệu năng & a11y
 - Mobile tầm trung là mục tiêu: `dpr={[1, 1.75]}`, `frameloop="demand"`, tắt shadow động, dùng `ContactShadows` nướng.

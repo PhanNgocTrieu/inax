@@ -5,14 +5,17 @@ description: Kiểm thử GreenHabitat – smoke test route, kịch bản API b�
 
 # QA & Testing – GreenHabitat
 
-## Hiện trạng test
-| Loại | File | Trạng thái |
+## Hiện trạng test (01/12/2026)
+| Loại | Lệnh / File | Trạng thái |
 |---|---|---|
-| Unit chữ ký cổng TT | `web/tests/int/payments.int.spec.ts` | ✅ 3/3 pass |
-| Integration API | `web/tests/int/api.int.spec.ts` | ⚠️ chỉ `find users` |
-| E2E | `web/tests/e2e/*.e2e.spec.ts` | ❌ boilerplate template (mong title "Payload Blank Template") – sẽ fail, cần viết lại |
-| Lint | `pnpm lint` | ❌ crash: thiếu `@eslint/eslintrc` trong devDependencies |
-| Typecheck | `./node_modules/.bin/tsc --noEmit` | ✅ sạch |
+| Unit – hàm thuần bán hàng | `tests/int/pricing.int.spec.ts` | ✅ 15 |
+| Integration – luồng bán hàng (DB SQLite tạm, tự xóa) | `tests/int/sales.int.spec.ts` | ✅ 9 |
+| Unit – chữ ký cổng TT | `tests/int/payments.int.spec.ts` | ✅ 3 |
+| Unit – hình học 3D | `tests/int/surface.int.spec.ts` | ✅ 8 |
+| E2E desktop + mobile | `pnpm test:e2e` (`tests/e2e/shop`, `admin`) | ✅ 18 (2 test admin bỏ qua trên mobile) |
+| Lint / typecheck | `pnpm lint` · `tsc --noEmit` | ✅ (1 cảnh báo ở `lib/texture.ts`) |
+| Build production | `pnpm build` | ✅ |
+Chạy tất cả: `pnpm test:int && pnpm test:e2e` (e2e tự dựng server cổng 3301 trên `e2e.db` – dừng `pnpm dev` khác trước).
 
 ## Chuẩn bị an toàn
 ```bash
@@ -52,7 +55,8 @@ Kỳ vọng: tất cả 200, `/khong-ton-tai` 404. Lần đầu mỗi route ch�
 | ZaloPay sai mac | `POST /api/shop/zalopay/callback` | `return_code -1` |
 | Lead + honeypot | `POST /api/shop/request` có `website` | 200 nhưng không lưu |
 
-**Lỗi đã tái hiện được (01/12/2026):** mua 0,01 m² được chấp nhận (không theo bội số hộp); search "gach" không dấu = 0 kết quả; Esc không đóng search overlay.
+Bổ sung kịch bản (đã dùng khi hoàn thiện): qty làm tròn theo hộp (1 → 1,44), đơn vị "cái" làm tròn số nguyên, coupon sai ⇒ checkout 422, VAT thiếu MST, đơn bank chưa trừ kho/coupon, webhook chuyển thiếu rồi đủ ⇒ `paid` + trừ kho + bút toán + lịch sử trạng thái, webhook trùng id ⇒ `duplicate`, **5 webhook đồng thời ⇒ 1 giao dịch**, mock thất bại ⇒ `failed` ⇒ thành công ⇒ `paid`, COD giữ kho ngay, cron hủy đơn quá hạn, tìm không dấu/SKU, lead gắn khách KTS, phân quyền theo vai trò (đăng nhập REST bằng tài khoản tạm rồi xóa).
+Lỗi đã từng tái hiện & đã sửa: mua 0,01 m²; tìm "gach" = 0; Esc không đóng tìm kiếm; production thiếu khóa cổng vẫn tạo đơn; ngăn lọc mobile không cuộn tới nút.
 
 ## 3. Kiểm thử UI bằng Chrome thật
 Script: `.claude/skills/qa-testing/ux-smoke.mjs` (Playwright, dùng Chrome cài sẵn – không cần tải browser).
@@ -61,11 +65,15 @@ mkdir -p /tmp/gh-shots && node .claude/skills/qa-testing/ux-smoke.mjs /tmp/gh-sh
 ```
 Chạy 2 viewport (1440×900, 390×844): trang chủ + cuộn (kiểm tra `.reveal` đều hiện), mega menu / menu mobile, tìm kiếm (có dấu, không dấu, Esc), catalog + lọc màu, PDP + máy tính diện tích (25 m² → 19 hộp/27,36 m²), thêm giỏ, popup đặt mẫu, giỏ, checkout (lỗi trường, thiếu đồng ý, đặt COD), các trang phụ; in log + lỗi console và chụp ảnh. **Xem ảnh chụp** để đánh giá bố cục, không chỉ đọc log.
 
-## 4. Test cần viết (ưu tiên)
-1. **Vitest – thuần:** `priceCart` (tách hàm tính thuần), `shippingFee`, coupon (hết hạn/hết lượt/min/max), làm tròn bội số hộp, máy trạng thái đơn.
-2. **Vitest – integration (DB SQLite tạm `file:/tmp/test.db`):** `recordPayment` idempotent & gọi song song, cọc → thanh toán đủ, sai số tiền; checkout tạo đúng `amountDue`.
-3. **Playwright e2e (viết lại `tests/e2e/frontend.e2e.spec.ts`):** mua hàng chuyển khoản; VNPAY mô phỏng thành công/thất bại; gửi báo giá từ giỏ; tra cứu đơn; admin đăng nhập & đổi trạng thái đơn. Đặt `baseURL` trong `playwright.config.ts`, `webServer` tự chạy dev server, `channel: 'chrome'`.
-4. Sửa lint: thêm `@eslint/eslintrc` vào devDependencies hoặc chuyển config sang flat config gốc của `eslint-config-next`.
+## 4. Kiểm thử chuyên biệt khác
+- **Hiệu năng/kích thước trang:** `curl -s -o /dev/null -w "%{time_total}s %{size_download}B" <url>` (mục tiêu < 150 KB HTML; trước đây 0,7–1,4 MB vì texture inline).
+- **Bộ lọc server so với SQL:** đếm "N sản phẩm" trên trang và so với `sqlite3` cùng điều kiện (đã khớp 11/11 trường hợp).
+- **Production:** `pnpm build` rồi `next start` – kiểm tra `/thanh-toan/mo-phong` 404, checkout cổng thiếu khóa không tạo đơn.
+- **Migration:** chạy chuỗi `payload migrate` trên DB trống (`NODE_ENV=production`), và trên **bản sao** DB cũ đã đánh dấu migration trước.
+- **Email:** chạy SMTP sink cục bộ (asyncio, cổng 2525), đặt `SMTP_HOST=127.0.0.1 SMTP_PORT=2525`, kiểm tra tiêu đề UTF-8 và nội dung đã escape.
+- **3D:** Playwright + Chrome, bấm `.gallery__3d`, đếm số màu khác nhau trên canvas (> 10 ⇒ có vẽ), đổi chế độ/kiểu lát.
+- **Dữ liệu tất định:** chạy `pnpm seed:large` trên 2 DB trống, so md5 của tên/giá/mã đơn.
+- **Lỗi bố cục mobile:** dò phần tử có `getBoundingClientRect().right > clientWidth` và chiều cao drawer so với `innerHeight`.
 
 ## 5. Checklist thủ công trước release
 - [ ] iPhone Safari + Android Chrome thật: menu, giỏ, checkout, mở app MoMo/ZaloPay, gọi `tel:`, Zalo.

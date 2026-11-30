@@ -34,24 +34,28 @@ GreenHabitat **không phải sàn TMĐT giá rẻ**. Đây là một **showroom 
 ## 4. Kết quả kiểm thử người dùng (Chrome thật, 1440×900 & 390×844, 01/12/2026)
 **Làm tốt:** thẩm mỹ cao, đúng chất editorial · hero/moodboard ấn tượng · mega menu có thumbnail · tìm kiếm tức thì (debounce 200ms) · máy tính diện tích (25 m², hao hụt 5% → 19 hộp / 27,36 m², tự điền số lượng) · drawer giỏ + thanh miễn phí ship · form checkout báo lỗi đúng trường và cuộn tới lỗi · popup báo giá/mẫu/lịch dùng chung · trang đơn có QR + timeline + tự refresh · không có lỗi JS trên console (trừ favicon 404).
 
-**Vấn đề (ưu tiên P1 → P3):**
-| # | Mức | Vấn đề | Đề xuất |
+**Vấn đề phát hiện & trạng thái (cập nhật 01/12/2026):**
+| # | Mức | Vấn đề | Trạng thái |
 |---|---|---|---|
-| U1 | P1 | Tìm **không dấu** ("gach") ra 0 kết quả; chỉ tìm theo tên | Cột `searchText` bỏ dấu (slugify) + tìm cả SKU/danh mục/thương hiệu |
-| U2 | P1 | Giỏ hàng: ô số lượng `readOnly`, không gõ được 47,5 m²; mobile bị cắt "27,3…" | Cho nhập, làm tròn lên bội số `boxM2` khi blur; nới rộng ô |
-| U3 | P1 | Checkout mobile: tóm tắt + nút đặt hàng ở cuối, sau 7 phương thức TT | Thanh tổng tiền + CTA dính đáy màn hình; nhóm TT: "Online / Chuyển khoản / Khi nhận hàng" |
-| U4 | P1 | Giá trong giỏ lấy từ localStorage → có thể lệch giá server mà không báo | Gọi `/api/shop/price` khi mở giỏ; báo "giá đã thay đổi" |
-| U5 | P2 | Bộ lọc catalog không lưu vào URL (không chia sẻ được, Back mất lọc, không SEO) | Đồng bộ `?color=&price=&finish=&page=` |
-| U6 | P2 | Esc không đóng overlay tìm kiếm; mega menu chỉ mở bằng hover (tablet/bàn phím không mở) | Esc handler chung; mở bằng click/focus |
-| U7 | P2 | Yêu thích lưu được nhưng **không có trang xem lại** | `/yeu-thich` hoặc tab trong tài khoản; "So sánh" sau |
-| U8 | P2 | Thẻ dự án không bấm được, chưa có `/du-an/[slug]`, chưa nối sang sản phẩm đã dùng | Trang chi tiết dự án + "Vật liệu trong dự án này" |
-| U9 | P2 | Menu "Không gian" chỉ trỏ tới phòng tắm | Mega menu không gian (4 phòng) |
-| U10 | P2 | Biến thể kích thước/bề mặt **không đổi giá/tồn kho** | Mô hình Variant (xem `database`, `sales-oms`) |
-| U11 | P3 | Topbar mobile là dải xanh trống; giờ mở cửa ở topbar **viết cứng** khác Settings | Ẩn hẳn topbar mobile hoặc hiện hotline; đọc `settings.hours` |
-| U12 | P3 | Chưa có favicon/OG image; số liệu hero (2.000+, 350+) là số ví dụ | Chờ logo & số liệu thật |
-| U13 | P3 | Nút gọi/Zalo khi chưa cấu hình → `tel:` rỗng | Ẩn nút khi thiếu dữ liệu |
-| U14 | P3 | Giỏ hàng: 2 dòng cùng nhãn "Tạm tính" | Dòng cuối đổi thành "Tổng (chưa gồm ship)" |
-| U15 | P3 | Sau đặt hàng không có email/SMS/ZNS xác nhận | Giai đoạn 3 |
+| U1 | P1 | Tìm **không dấu** ("gach") ra 0 kết quả; chỉ tìm theo tên | ✅ `products.searchText` bỏ dấu (tên, SKU, thương hiệu, xuất xứ, bề mặt, danh mục) – header + trang danh sách |
+| U2 | P1 | Ô số lượng giỏ `readOnly`; mobile bị cắt | ✅ Gõ trực tiếp, làm tròn lên bội số hộp khi rời ô, hiện "· N hộp" |
+| U3 | P1 | Checkout mobile: nút đặt hàng ở cuối sau 7 phương thức | ✅ Thanh tổng + nút dính đáy (≤1024px); phương thức nhóm 3 nhóm; ẩn cổng chưa cấu hình |
+| U4 | P1 | Giá giỏ từ localStorage có thể lệch | ✅ Đồng bộ với `/api/shop/price` khi vào site, toast khi thay đổi; giỏ đồng bộ giữa tab |
+| U5 | P2 | Bộ lọc không nằm trong URL | ✅ `?mau=&gia=&be-mat=&xuat-xu=&room=&sap-xep=&trang=`; lọc chạy server |
+| U6 | P2 | Esc không đóng search; mega menu chỉ hover | ✅ Esc đóng mọi overlay; mở bằng click/Enter/focus |
+| U7 | P2 | Không có trang Yêu thích | ✅ `/yeu-thich` + đặt mẫu/báo giá cả danh sách |
+| U8 | P2 | Dự án không bấm được | ✅ `/du-an/[slug]` + "Sản phẩm đã sử dụng" + báo giá như dự án |
+| U9 | P2 | Menu "Không gian" chỉ trỏ phòng tắm | ✅ Mega menu 4 không gian (desktop) + nhóm trong menu mobile |
+| U10 | P2 | Biến thể không đổi giá/tồn kho | ⏳ Cần collection `product-variants` (skill `database`) |
+| U11 | P3 | Topbar mobile trống; giờ mở cửa viết cứng | ✅ Mobile hiện hotline/địa chỉ; giờ lấy từ Cài đặt |
+| U12 | P3 | Thiếu favicon/OG; số liệu hero là ví dụ | 🟡 Favicon/apple-icon xong; OG image + số liệu thật chờ khách |
+| U13 | P3 | Nút gọi/Zalo khi chưa cấu hình | ✅ Ẩn khi thiếu dữ liệu |
+| U14 | P3 | Giỏ hàng 2 dòng "Tạm tính" | ✅ "Tổng (chưa gồm ship)" |
+| U15 | P3 | Không có email xác nhận | ✅ Email (SMTP); ⏳ Zalo ZNS/SMS |
+| U16 | P1 | (phát hiện bởi e2e) Ngăn bộ lọc mobile cao hơn màn hình, nút "Xem N sản phẩm" không tới được | ✅ `align-self: stretch` cho phần tử fixed trong grid |
+| U17 | P2 | Trang nặng 0,7–1,4 MB do texture SVG inline | ✅ `/tex/<key>.svg` cache 1 năm: còn ~90–120 KB |
+
+**Tính năng trải nghiệm mới:** tab **3D** ở trang sản phẩm (tấm mẫu, lát 3×3 m theo kích thước thật với kiểu lát thẳng/so le/xương cá, phòng mẫu áp sàn/tường, mô hình thiết bị vệ sinh, AR khi có file .glb/.usdz); trang báo giá B2B `/bao-gia/[mã]` cho khách chấp nhận và đặt cọc.
 
 ## 5. Hành trình mục tiêu
 - **B2C:** Trang chủ → Không gian/Danh mục → PDP (ảnh, 3D, máy tính diện tích) → Đặt mẫu **hoặc** Thêm giỏ → Checkout 1 trang → QR/ví → Trang đơn + ZNS.

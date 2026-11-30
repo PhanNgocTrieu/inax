@@ -22,16 +22,19 @@ Tất cả đều đi qua `recordPayment()` trong `lib/shop.ts` (idempotent theo
 `VNPAY_TMN_CODE, VNPAY_HASH_SECRET, VNPAY_URL` · `MOMO_PARTNER_CODE, MOMO_ACCESS_KEY, MOMO_SECRET_KEY, MOMO_ENDPOINT` · `ZALOPAY_APP_ID, ZALOPAY_KEY1, ZALOPAY_KEY2, ZALOPAY_ENDPOINT` · `SEPAY_API_KEY` · `PAYMENT_MOCK` · `NEXT_PUBLIC_SITE_URL` (dựng return/IPN URL – **phải đúng domain công khai**, có lúc build).
 Tài khoản nhận tiền VietQR nhập ở **/admin → Cài đặt website → Tài khoản nhận tiền**.
 
-## Phải sửa trước khi chạy tiền thật
-1. **Chống ghi trùng nguyên tử** (xem `sales-oms` S1): bảng `payments` unique `(provider, transaction_id)`.
-2. **Return URL không được là nguồn xác nhận**: chỉ đọc trạng thái đơn để hiển thị; nếu vẫn ghi nhận thì phải so số tiền như IPN.
-3. **So số tiền** ở MoMo IPN và ZaloPay callback với `amountDue` (ZaloPay/MoMo hiện tạo giao dịch với `order.total` – đúng vì không áp cho cọc, nhưng cần kiểm tra lại khi cho phép cọc qua ví).
-4. So chữ ký bằng `crypto.timingSafeEqual` (đang dùng `===`).
-5. ZaloPay callback: bọc `JSON.parse` (đã có try/catch), trả `return_code: 2` khi trùng.
-6. MoMo IPN: trả 204 trong ≤ 15s; ghi log khi `resultCode ≠ 0`.
-7. Webhook SePay: lưu `id` giao dịch làm `transactionId` (đã có), chấp nhận nội dung có khoảng trắng/chữ thường (đã upper-case); xử lý **chuyển thiếu/thừa** → trạng thái riêng để sales xử lý.
-8. Đối soát hằng ngày: gọi API truy vấn giao dịch (VNPAY `querydr`, MoMo `query`, ZaloPay `getstatus`) cho đơn `pending_payment` > 15 phút.
-9. Hoàn tiền: VNPAY `refund`, MoMo `refund` – chỉ admin, ghi payment âm.
+## Đã xử lý (12/2026)
+- ✅ Sổ cái `payments` (unique `provider:transactionId`), `paidAmount` tính lại từ sổ cái ⇒ an toàn khi IPN và return đến đồng thời.
+- ✅ IPN và return URL của VNPAY/MoMo/ZaloPay đều truyền `expectedAmount = amountDue` vào `recordPayment` (lệch ⇒ `amount_mismatch`, không ghi nhận).
+- ✅ So chữ ký bằng `safeEqual` (`lib/payments/sig.ts`, timingSafeEqual); khóa rỗng ⇒ chữ ký luôn sai.
+- ✅ ZaloPay: `return_code 2` khi trùng/không thấy đơn, JSON hỏng ⇒ không hợp lệ. MoMo/ZaloPay tạo giao dịch với `amountDue`.
+- ✅ SePay: so API key constant-time, cộng dồn chuyển thiếu (đơn giữ "chờ thanh toán" đến khi đủ), bỏ qua giao dịch 0đ/không mã đơn.
+- ✅ Cổng chưa cấu hình khóa ⇒ ẩn khỏi checkout và không tạo đơn (production); dev/demo dùng cổng mô phỏng.
+
+## Còn phải làm trước khi chạy tiền thật
+1. Đối soát hằng ngày: VNPAY `querydr`, MoMo `query`, ZaloPay `getstatus` cho đơn `pending_payment` > 15 phút (gắn vào `/api/shop/cron`).
+2. Hoàn tiền (VNPAY/MoMo `refund`) – chỉ admin, ghi giao dịch `refunded` vào sổ cái (`syncOrderPayments` đã trừ khoản `refunded`).
+3. Chuyển thừa/thiếu: hiện chuyển thiếu được cộng dồn; cần cảnh báo cho sales khi tiền vượt `total`.
+4. Lên lịch gọi `/api/shop/cron` mỗi 15 phút (header `Authorization: Bearer $CRON_SECRET`).
 
 ## Checklist go-live
 - [ ] Hồ sơ merchant (1–3 tuần): giấy phép KD, website có đủ chính sách, đã thông báo Bộ Công Thương.
@@ -45,5 +48,5 @@ Tài khoản nhận tiền VietQR nhập ở **/admin → Cài đặt website �
 ```bash
 cd web && NODE_OPTIONS=--no-deprecation ./node_modules/.bin/vitest run --config ./vitest.config.mts tests/int/payments.int.spec.ts
 ```
-Hiện có 3 test (ký/xác thực VNPAY, MoMo, ZaloPay – pass). Cần thêm: `recordPayment` idempotent, gọi đồng thời, số tiền lệch, cọc → đủ tiền, webhook sai key → 401.
+Đang có: `payments.int.spec.ts` (chữ ký 3 cổng) + `sales.int.spec.ts` (recordPayment idempotent khi gọi đồng thời, số tiền lệch, cọc → trả nốt, kho/coupon theo trạng thái). Kịch bản curl (webhook sai key 401, trùng id, chuyển thiếu rồi đủ) trong skill `qa-testing`.
 Thử luồng không cần khóa: đặt đơn VNPAY ở dev → cổng mô phỏng → "Thanh toán thành công" → trang đơn hiển thị "Đã thanh toán".

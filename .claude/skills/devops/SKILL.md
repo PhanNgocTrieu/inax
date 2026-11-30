@@ -16,7 +16,12 @@ description: Môi trường, build, triển khai và vận hành GreenHabitat �
 | `MEDIA_DIR` | prod | `/data/media` (volume) |
 | `SITE_NOINDEX` | demo | `1` ⇒ noindex (cần lúc build cho meta, robots đọc lúc chạy) |
 | `PAYMENT_MOCK` | demo | `1` ⇒ bật cổng mô phỏng trên production – **không bao giờ** bật trên site thật |
-| Khóa cổng TT | prod | xem skill `payments` |
+| Khóa cổng TT | prod | xem skill `payments`. Cổng thiếu khóa tự ẩn khỏi checkout |
+| `SMTP_HOST/PORT/USER/PASS`, `EMAIL_FROM` | prod | Email đơn hàng, lead, quên mật khẩu admin. Trống ⇒ chỉ ghi log |
+| `NOTIFY_EMAILS` | prod | Email nhân viên nhận thông báo (phân tách dấu phẩy) |
+| `CRON_SECRET` | prod | Bảo vệ `/api/shop/cron` |
+| `ALLOW_FAKE_DATA` | demo | `1` ⇒ cho `pnpm seed:large` chạy khi NODE_ENV=production |
+| `RATE_LIMIT_DISABLED` | test | `1` ⇒ tắt rate-limit (không có tác dụng ở production) |
 
 `.env` không commit (đã trong `.gitignore`). `web/test.env` chỉ chứa `NODE_OPTIONS`.
 
@@ -35,15 +40,19 @@ cd web && pnpm install && cp .env.example .env && pnpm seed && pnpm dev
 - Production tự chạy `src/migrations` khi khởi động (`prodMigrations`). Đổi schema mà quên tạo migration ⇒ app production lệch schema.
 - Chỉ 1 instance khi còn SQLite + media trên đĩa. Muốn scale ngang ⇒ Postgres + R2/S3 trước.
 
-## Nâng cấp phụ thuộc (ưu tiên ngay)
-Kết quả `pnpm audit --prod` (01/12/2026): 16 cảnh báo – 3 high, 8 moderate, 5 low.
-| Gói | Hiện tại | Cần | Mức | Ghi chú |
-|---|---|---|---|---|
-| `next` | 16.4.1 | ≥ 16.4.5 | moderate ×7 | cache leak/poisoning, cookie HttpOnly, bypass SVG image optimizer |
-| `sharp` | 0.35.4 | ≥ 0.35.5 | high | librsvg |
-| `dompurify` (qua `@payloadcms/ui`) | ≤ 3.4.16 | ≥ 3.4.17 | low | chờ Payload cập nhật hoặc `pnpm.overrides` |
-| `happy-dom`, `esbuild` | dev | — | high/moderate | chỉ môi trường dev/test |
-Cách làm: nhánh riêng → nâng `next` + `eslint-config-next` cùng phiên bản, `sharp` → `pnpm install` → `tsc`, test, smoke test, build Docker → so sánh. Payload các gói `@payloadcms/*` phải **cùng phiên bản** với `payload`.
+## Phụ thuộc
+- Đã nâng (12/2026): `next` 16.4.6, `eslint-config-next` 16.4.6, `sharp` 0.35.6; `pnpm-workspace.yaml → overrides`: `dompurify` 3.4.17, `happy-dom` ^21.0.4. `pnpm audit --prod` còn 1 moderate (`esbuild` trong `drizzle-kit`, chỉ dùng khi tạo migration).
+- pnpm 12 **không đọc** mục `pnpm` trong `package.json` (overrides/onlyBuiltDependencies) – cấu hình đặt ở `pnpm-workspace.yaml`.
+- 3D: `three` cố định **0.183.x** vì `@google/model-viewer` 4.4 yêu cầu `three ^0.183`. Nâng three ⇒ kiểm tra peer của model-viewer.
+- Các gói `@payloadcms/*` (kể cả `email-nodemailer`) phải **cùng phiên bản** với `payload`.
+- Quy trình nâng: nhánh riêng → `pnpm add` → `tsc`, `pnpm lint`, `pnpm test:int`, `pnpm build`, `pnpm test:e2e` → so sánh. Kiểm tra `pnpm audit --prod` hằng tháng.
+
+## Việc định kỳ
+`/api/shop/cron` (hủy đơn chờ thanh toán quá hạn, báo giá hết hạn) – gọi mỗi 15 phút:
+```bash
+*/15 * * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/shop/cron
+```
+(crontab VPS, Cloudflare Cron Trigger, hoặc GitHub Actions `schedule`).
 
 ## Vận hành production (cần thiết lập)
 - **Backup:** SQLite: dùng `sqlite3 /data/greenhabitat.db ".backup /backup/gh-$(date +%F).db"` (an toàn khi đang chạy, khác với `cp`) + `tar` thư mục media, đẩy lên R2, giữ 14 ngày. Postgres: `pg_dump` hằng ngày. Thử restore hằng tháng.
@@ -58,4 +67,6 @@ Cách làm: nhánh riêng → nâng `next` + `eslint-config-next` cùng phiên b
 | `/thanh-toan/mo-phong` 404 trên demo | Thiếu `PAYMENT_MOCK=1` | Đặt env, restart |
 | Dữ liệu biến mất sau deploy | Không gắn volume `/data` | Gắn volume, restore backup |
 | Migration kẹt khi build | Seed chạy với NODE_ENV dev tự push schema | Giữ `NODE_ENV=production` khi migrate/seed lúc build (đã có trong Dockerfile) |
-| `pnpm lint` crash | thiếu `@eslint/eslintrc` | thêm devDependency |
+| `next dev` báo đã có server chạy | Next 16 chỉ cho 1 dev server/thư mục (kể cả server của e2e) | Dừng server kia trước khi chạy |
+| `payload migrate` lỗi "table already exists" trên DB dev | DB tạo bằng chế độ push của dev | Dùng DB mới cho production; DB dev cứ dùng push |
+| `migrate:create` hỏi "create or rename table?" | drizzle-kit cần trả lời tương tác | Chạy trong terminal thật (hoặc pseudo-TTY) và chọn đúng – bảng mới thì "create" |
