@@ -1,41 +1,32 @@
-import { test, expect, Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { E2E_ADMIN } from '../../playwright.config'
 import { login } from '../helpers/login'
-import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
 
-test.describe('Admin Panel', () => {
-  let page: Page
+test.describe('Quản trị', () => {
+  test.skip(({ isMobile }) => isMobile, 'Kiểm thử admin trên desktop')
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    await seedTestUser()
-
-    const context = await browser.newContext()
-    page = await context.newPage()
-
-    await login({ page, user: testUser })
+  test('đăng nhập thấy bảng điều khiển bán hàng và danh sách đơn', async ({ page }) => {
+    await login(page, E2E_ADMIN)
+    await expect(page.locator('.gh-kpi')).toHaveCount(4)
+    await page.goto('/admin/collections/orders')
+    await expect(page.getByRole('heading', { name: 'Đơn hàng' })).toBeVisible()
   })
 
-  test.afterAll(async () => {
-    await cleanupTestUser()
-  })
-
-  test('can navigate to dashboard', async () => {
-    await page.goto('http://localhost:3000/admin')
-    await expect(page).toHaveURL('http://localhost:3000/admin')
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
-    await expect(dashboardArtifact).toBeVisible()
-  })
-
-  test('can navigate to list view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users')
-    await expect(page).toHaveURL('http://localhost:3000/admin/collections/users')
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
-    await expect(listViewArtifact).toBeVisible()
-  })
-
-  test('can navigate to edit view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users/create')
-    await expect(page).toHaveURL(/\/admin\/collections\/users\/[a-zA-Z0-9-_]+/)
-    const editViewArtifact = page.locator('input[name="email"]')
-    await expect(editViewArtifact).toBeVisible()
+  test('tạo báo giá B2B, khách chấp nhận ⇒ có đơn đặt cọc', async ({ page, request }) => {
+    await login(page, E2E_ADMIN)
+    const token = (await page.context().cookies()).find((c) => c.name === 'payload-token')?.value
+    const res = await request.post('/api/quotes', {
+      headers: { Authorization: `JWT ${token}` },
+      data: { customerName: 'Cty E2E', customerPhone: '0905000444', status: 'sent', discountPercent: 10, items: [{ product: 1, qty: 50 }] },
+    })
+    expect(res.ok()).toBeTruthy()
+    const { doc } = await res.json()
+    expect(doc.items[0].qty).toBe(50.4) // 35 hộp × 1,44 m²
+    const link = new URL(doc.link)
+    await page.goto(link.pathname + link.search)
+    await expect(page.getByText(`Báo giá cho Cty E2E`)).toBeVisible()
+    await page.getByRole('button', { name: /Chấp nhận báo giá/ }).click()
+    await page.waitForURL(/\/dat-hang\/GH\d{10}/)
+    await expect(page.getByText('Chuyển khoản tiền cọc')).toBeVisible()
   })
 })

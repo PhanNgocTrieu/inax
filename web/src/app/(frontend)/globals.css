@@ -588,7 +588,8 @@ em.accent { font-style: italic; color: var(--green-2); padding-right: .08em; }
   .proj-grid { grid-template-columns: repeat(2, 1fr); }
   .showroom, .about-intro, .contact { grid-template-columns: 1fr; }
   .catalog { grid-template-columns: 1fr; }
-  .filters { position: fixed; top: 0; bottom: 0; left: 0; width: min(360px, 90%); max-height: none; background: var(--bg); z-index: 90; padding: 0 20px 20px; transform: translateX(-100%); transition: transform .4s var(--ease); }
+  /* align-self: stretch – nếu để 'start' (bản desktop), phần tử fixed trong grid co theo nội dung ⇒ cao hơn màn hình, không cuộn được */
+  .filters { position: fixed; top: 0; bottom: 0; left: 0; align-self: stretch; height: auto; width: min(360px, 90%); max-height: none; overscroll-behavior: contain; background: var(--bg); z-index: 90; padding: 0 20px 20px; transform: translateX(-100%); transition: transform .4s var(--ease); }
   .filters.is-open { transform: none; }
   .filters__head { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); }
   .filters__head h3 { font-family: var(--f-display); font-size: 22px; }

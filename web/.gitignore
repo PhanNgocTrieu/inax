@@ -54,3 +54,8 @@ node_modules/
 *.db
 *.db-*
 /media
+
+# E2E
+e2e.db*
+playwright-report/
+test-results/
