@@ -35,3 +35,11 @@
   - `.gitignore`: bỏ dòng `.claude/`, thêm `.claude/settings.local.json` (file cấu hình cá nhân, không nên commit).
 - Checks: `git status` hiển thị 12 SKILL.md, records.md, ux-smoke.mjs và .claude/launch.json là untracked (sẵn sàng commit); Claude Code đã nhận diện 12 skill.
 - Issues: `.claude/launch.json` giờ cũng hiện ra để commit nhưng chứa đường dẫn thư mục tạm cục bộ của một phiên cũ. Các mục SKILLS.md trong record trước được giữ nguyên (không sửa record cũ).
+
+## 2026-12-01 01:25 +0700 — Bỏ qua launch.json, commit và push
+- Status: success
+- Changes:
+  - `.gitignore`: thêm `.claude/launch.json`.
+  - Tạo nhánh `docs/skills-and-readme` (đang ở main nên không commit thẳng), commit `c41781c` gồm README.md, .gitignore, 12 skill, ux-smoke.mjs, records.md; push lên origin.
+- Checks: quét chuỗi bí mật trong file staged (không thấy); `git push` thành công, nhánh đã track origin.
+- Issues: Record này được ghi sau khi push nên records.md có thay đổi chưa commit. Chưa tạo pull request.
