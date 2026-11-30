@@ -14,6 +14,7 @@ export type ProductView = {
   sizes: string[]; finishes: string[]; rooms: string[]; color: string; origin: string; brand: string
   badges: string[]; img: string | null; images: string[]; tex: TexSpec | null; featured: boolean
   description: string; specs: { label: string; value: string }[]; documents: { title: string; url: string | null }[]
+  model3d: string | null; arModel: string | null; layout: string | null
 }
 export type ProjectView = {
   id: number; slug: string; name: string; type: string; year: number | null; area: string; materials: string; img: string | null; tex: TexSpec | null
@@ -39,6 +40,7 @@ export const toProduct = (p: Product): ProductView => {
     badges: p.badges || [], img: mediaUrl(p.images?.[0]), images: imgs, tex: (p.texture as TexSpec) || null, featured: Boolean(p.featured),
     description: p.description || '', specs: (p.specs || []).map((s) => ({ label: s.label, value: s.value })),
     documents: (p.documents || []).map((d) => ({ title: d.title, url: mediaUrl(d.file) })),
+    model3d: mediaUrl(p.model3d), arModel: mediaUrl(p.arModel), layout: p.layout || null,
   }
 }
 export const toProject = (p: Project): ProjectView => ({

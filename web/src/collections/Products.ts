@@ -78,6 +78,12 @@ export const Products: CollectionConfig = {
             { name: 'specs', label: 'Thông số kỹ thuật', type: 'array', fields: [
               { type: 'row', fields: [{ name: 'label', label: 'Thông số', type: 'text', required: true }, { name: 'value', label: 'Giá trị', type: 'text', required: true }] },
             ] },
+            { name: 'model3d', label: 'Mô hình 3D (.glb)', type: 'upload', relationTo: 'media',
+              admin: { description: 'Dùng cho thiết bị vệ sinh/vật thể. ≤ 1,5 MB, đã tối ưu (xem skill product-3d). Để trống: dùng mô hình dựng sẵn theo loại SP' } },
+            { name: 'arModel', label: 'Mô hình AR cho iPhone (.usdz)', type: 'upload', relationTo: 'media' },
+            { name: 'layout', label: 'Kiểu lát mặc định (3D)', type: 'select', options: [
+              { label: 'Lát thẳng', value: 'straight' }, { label: 'So le', value: 'offset' }, { label: 'Xương cá', value: 'herringbone' },
+            ], admin: { description: 'Để trống: sàn gỗ so le, còn lại lát thẳng' } },
             { name: 'documents', label: 'Tài liệu tải về', type: 'array', fields: [
               { type: 'row', fields: [{ name: 'title', label: 'Tên tài liệu', type: 'text', required: true }, { name: 'file', label: 'File', type: 'upload', relationTo: 'media' }] },
             ] },

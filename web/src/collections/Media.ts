@@ -10,7 +10,7 @@ export const Media: CollectionConfig = {
   upload: {
     // Production: trỏ MEDIA_DIR vào ổ lưu trữ bền (volume), vd /data/media
     staticDir: process.env.MEDIA_DIR || 'media',
-    mimeTypes: ['image/*', 'application/pdf', 'application/zip'],
+    mimeTypes: ['image/*', 'application/pdf', 'application/zip', 'model/gltf-binary', 'model/vnd.usdz+zip', 'model/usd', 'application/octet-stream'],
     imageSizes: [
       { name: 'thumb', width: 400 },
       { name: 'card', width: 900 },

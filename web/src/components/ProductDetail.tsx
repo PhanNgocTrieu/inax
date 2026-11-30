@@ -1,14 +1,20 @@
 'use client'
+import dynamic from 'next/dynamic'
 import { useState } from 'react'
 import type { ProductView } from '@/lib/data'
 import { normalizeQty } from '@/lib/pricing'
+import { fixtureKindOf, parseTileSize } from '@/lib/three/surface'
 import { texture } from '@/lib/texture'
 import { fmt, num } from './format'
 import { toAdd } from './ProductCard'
 import { useShop } from './Providers'
 import { Icon } from './Sprite'
 
+// three.js (~600 KB) chỉ tải khi khách mở tab 3D
+const Viewer3D = dynamic(() => import('./three/Viewer3D'), { ssr: false, loading: () => <div className="v3d v3d__loading">Đang tải trình xem 3D…</div> })
+
 export function Gallery({ p }: { p: ProductView }) {
+  const has3D = Boolean(p.model3d || parseTileSize(p.sizes) || fixtureKindOf(p.name, (p.tex as { kind?: string } | null)?.kind))
   const t = texture(p.tex)
   const views: { label: string; style: React.CSSProperties }[] = p.images.length
     ? p.images.map((u, i) => ({ label: `Ảnh ${i + 1}`, style: { backgroundImage: `url('${u}')` } }))
@@ -20,15 +26,17 @@ export function Gallery({ p }: { p: ProductView }) {
     ]
   const [i, setI] = useState(0)
   const [zoom, setZoom] = useState(false)
+  const is3D = i === -1
   return (
     <div className="gallery">
       <div className="gallery__thumbs">
         {views.map((v, k) => <button key={k} className={k === i ? 'is-active' : ''} style={v.style} onClick={() => setI(k)} aria-label={v.label} />)}
+        {has3D && <button className={`gallery__3d ${is3D ? 'is-active' : ''}`} onClick={() => setI(-1)} aria-label="Xem 3D và phối cảnh"><b>3D</b><small>{p.model3d ? 'AR' : 'Phối cảnh'}</small></button>}
       </div>
-      <div className="gallery__main" style={{ ...views[i].style, ...(zoom ? { backgroundSize: '250%' } : {}) }} onClick={() => setZoom(!zoom)} role="img" aria-label={p.name}>
+      {is3D ? <div className="gallery__main gallery__main--3d"><Viewer3D p={p} /></div> : <div className="gallery__main" style={{ ...views[i].style, ...(zoom ? { backgroundSize: '250%' } : {}) }} onClick={() => setZoom(!zoom)} role="img" aria-label={p.name}>
         <div className="p-card__badges">{p.badges.map((b) => <span key={b} className="badge">{b}</span>)}</div>
         <div className="tools"><span><Icon name="search" /> {zoom ? 'Thu nhỏ' : 'Phóng to'}</span>{!p.images.length && <span><Icon name="swatch" /> Ảnh minh họa</span>}</div>
-      </div>
+      </div>}
     </div>
   )
 }

@@ -268,6 +268,15 @@ export interface Product {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Dùng cho thiết bị vệ sinh/vật thể. ≤ 1,5 MB, đã tối ưu (xem skill product-3d). Để trống: dùng mô hình dựng sẵn theo loại SP
+   */
+  model3d?: (number | null) | Media;
+  arModel?: (number | null) | Media;
+  /**
+   * Để trống: sàn gỗ so le, còn lại lát thẳng
+   */
+  layout?: ('straight' | 'offset' | 'herringbone') | null;
   documents?:
     | {
         title: string;
@@ -935,6 +944,9 @@ export interface ProductsSelect<T extends boolean = true> {
         value?: T;
         id?: T;
       };
+  model3d?: T;
+  arModel?: T;
+  layout?: T;
   documents?:
     | T
     | {
