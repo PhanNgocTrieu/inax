@@ -1,4 +1,5 @@
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -49,6 +50,15 @@ export default buildConfig({
     const { totalDocs } = await payload.count({ collection: 'categories', overrideAccess: true })
     if (!totalDocs) await seed(payload)
   },
+  // Email: SMTP khi có SMTP_HOST (Resend, SES, Gmail Workspace…); không có ⇒ Payload ghi email ra log
+  email: process.env.SMTP_HOST ? nodemailerAdapter({
+    defaultFromAddress: process.env.EMAIL_FROM || 'no-reply@greenhabitat.vn',
+    defaultFromName: 'GreenHabitat',
+    transportOptions: {
+      host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: process.env.SMTP_PORT === '465',
+      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+    },
+  }) : undefined,
   sharp,
   plugins: [],
 })

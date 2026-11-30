@@ -182,7 +182,7 @@ async function run(payload: Payload) {
     const prods = Array.from({ length: int(1, 4) }, () => pick(products))
     const createdAt = new Date(Date.now() - int(0, 120) * 86400e3).toISOString()
     const req = await payload.create({
-      collection: 'requests', overrideAccess: true,
+      collection: 'requests', overrideAccess: true, context: { skipNotify: true },
       data: {
         type: type as never, status: weighted({ new: 25, contacted: 30, quoted: 20, won: 15, lost: 10 }) as never,
         name: type === 'newsletter' ? `khach.moi${i}@example.com` : cu?.name || fullName(), phone: type === 'newsletter' ? undefined : cu?.phone || phone(5000 + i),

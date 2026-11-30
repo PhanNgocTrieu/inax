@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { notifyLead } from '@/lib/notify'
 import { hasRole } from './access'
 
 export const Requests: CollectionConfig = {
@@ -43,4 +44,10 @@ export const Requests: CollectionConfig = {
     { name: 'source', label: 'Trang gửi', type: 'text', admin: { readOnly: true } },
     { name: 'internalNote', label: 'Ghi chú nội bộ', type: 'textarea' },
   ],
+  hooks: {
+    afterChange: [({ doc, operation, req, context }) => {
+      if (operation === 'create' && !context.skipNotify) void notifyLead(req.payload, doc)
+      return doc
+    }],
+  },
 }

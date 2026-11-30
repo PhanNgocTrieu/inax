@@ -1,6 +1,7 @@
 import { APIError, type CollectionConfig } from 'payload'
 import { canTransition, type OrderStatus } from '@/lib/pricing'
 import { applyOrderEffects } from '@/lib/orderEffects'
+import { notifyOrderCreated, notifyOrderStatus } from '@/lib/notify'
 import { adminOnly, fieldHasRole, hasRole } from './access'
 
 export const ORDER_STATUS = [
@@ -127,9 +128,15 @@ export const Orders: CollectionConfig = {
       const by = req.user ? String(req.user.email || req.user.id) : String(context.actor || 'hệ thống')
       return { ...data, statusHistory: [...(originalDoc.statusHistory || []), { from, to, by, at: new Date().toISOString() }] }
     }],
-    afterChange: [async ({ doc, req, context }) => {
+    afterChange: [async ({ doc, previousDoc, operation, req, context }) => {
       if (context.skipEffects) return doc
-      return applyOrderEffects(req.payload, doc, req)
+      const result = await applyOrderEffects(req.payload, doc, req)
+      // Email: không await để không làm chậm/hỏng luồng đặt hàng hay IPN
+      if (!context.skipNotify) {
+        if (operation === 'create') void notifyOrderCreated(req.payload, result)
+        else if (previousDoc?.status !== doc.status) void notifyOrderStatus(req.payload, result)
+      }
+      return result
     }],
   },
 }
