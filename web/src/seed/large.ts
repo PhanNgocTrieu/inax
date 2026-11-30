@@ -126,9 +126,11 @@ async function run(payload: Payload) {
     const status = weighted(STATUS_W)
     const pay = status === 'deposit_paid' ? 'deposit' : status === 'pending_confirm' ? 'cod' : weighted({ vnpay: 30, bank: 30, momo: 12, zalopay: 6, card: 4, deposit: 8, cod: 10 })
     const ship = weighted({ dn: 70, tinh: 20, pickup: 10 })
-    const lines = Array.from({ length: int(1, cu.type === 'retail' ? 3 : 6) }, () => {
+    const lines = Array.from({ length: int(1, cu.type === 'retail' ? 3 : 5) }, () => {
       const p = pick(products)
-      const qty = normalizeQty(p.unit === 'm²' ? int(5, cu.type === 'retail' ? 80 : 600) : int(1, cu.type === 'retail' ? 4 : 30), p)
+      // Đá tự nhiên giá cao ⇒ mua ít m² hơn; nhà thầu mua nhiều hơn khách lẻ
+      const big = cu.type !== 'retail', pricey = p.price > 1_500_000
+      const qty = normalizeQty(p.unit === 'm²' ? int(pricey ? 3 : 8, pricey ? (big ? 60 : 15) : (big ? 250 : 60)) : int(1, big ? 12 : 3), p)
       return { product: p.id, name: p.name, size: p.sizes[0], finish: p.finishes[0], unit: p.unit, unitPrice: p.price, qty, lineTotal: Math.round(p.price * qty) }
     })
     const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0)

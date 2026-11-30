@@ -32,6 +32,7 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
     meta: { titleSuffix: ' – GreenHabitat Admin' },
+    components: { beforeDashboard: ['/components/admin/SalesDashboard#SalesDashboard'] },
   },
   i18n: { supportedLanguages: { vi, en }, fallbackLanguage: 'vi' },
   collections: [Orders, Quotes, Requests, Customers, Payments, Coupons, Products, Categories, InventoryMovements, Projects, Media, Users],
