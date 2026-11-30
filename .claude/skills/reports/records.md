@@ -43,3 +43,19 @@
   - Tạo nhánh `docs/skills-and-readme` (đang ở main nên không commit thẳng), commit `c41781c` gồm README.md, .gitignore, 12 skill, ux-smoke.mjs, records.md; push lên origin.
 - Checks: quét chuỗi bí mật trong file staged (không thấy); `git push` thành công, nhánh đã track origin.
 - Issues: Record này được ghi sau khi push nên records.md có thay đổi chưa commit. Chưa tạo pull request.
+
+## 2026-12-01 01:26 +0700 — Merge nhánh docs/skills-and-readme vào main và push
+- Status: success
+- Changes:
+  - Commit `a63447a` trên nhánh `docs/skills-and-readme`: đưa record trước vào records.md, đã push nhánh.
+  - Fast-forward `main` từ `6f06fcb` lên `a63447a` (16 file, +1039/−1), push `origin/main`.
+- Checks: `git status` cho thấy main khớp origin/main.
+- Issues: Record này được ghi sau khi push nên records.md có thay đổi chưa commit. Nhánh `docs/skills-and-readme` vẫn còn ở local và trên remote.
+
+## 2026-12-01 01:27 +0700 — Tạo skill git: luôn commit dưới tên pntrieu, không ghi tên Claude
+- Status: success
+- Changes:
+  - `.claude/skills/git/SKILL.md` (mới): commit đứng tên pntrieu theo git config; cấm trailer Co-Authored-By của Claude và chữ ký "Generated with Claude Code" trong PR; cách kiểm tra trước/sau commit; quy ước nhánh, commit message, file không được commit.
+  - Memory `git-no-claude-attribution.md` + dòng trong MEMORY.md: lưu quy tắc để áp dụng ở các phiên sau.
+- Checks: `git config user.name` = pntrieu. Ba commit hiện có đều do pntrieu là author/committer nhưng có trailer Co-Authored-By của Claude. Claude Code đã nhận diện skill `git`.
+- Issues: Chưa commit skill mới. Ba commit đã push (6f06fcb, c41781c, a63447a) vẫn còn trailer Claude; xóa đi cần viết lại lịch sử và force push main, nên chưa làm.
