@@ -7,6 +7,12 @@ import { fmt, num } from './format'
 import { useShop } from './Providers'
 import { Icon } from './Sprite'
 
+const PAY_GROUPS = [
+  { title: 'Thanh toán online', methods: ['vnpay', 'momo', 'zalopay', 'card'] },
+  { title: 'Chuyển khoản ngân hàng', methods: ['bank', 'deposit'] },
+  { title: 'Khi nhận hàng', methods: ['cod'] },
+]
+
 type Priced = { subtotal: number; discount: number; couponCode?: string; couponError?: string; shippingFee: number; total: number; amountDue: number; errors: string[] }
 type Ship = 'dn' | 'tinh' | 'pickup'
 
@@ -65,8 +71,13 @@ export function Checkout() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ lines: apiLines, ship, pay, coupon: applied, customer: { ...fd, vat } }),
       })
-      const j = await res.json()
-      if (!res.ok) { setErrs(j.fieldErrors || {}); setFormError(j.error || 'Đặt hàng không thành công'); setBusy(false); return }
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok && !(res.status === 502 && j.redirect)) {
+        setErrs(j.fieldErrors || {}); setFormError(j.error || 'Đặt hàng không thành công'); setBusy(false)
+        if (j.fieldErrors) document.querySelector('.is-invalid')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        return
+      }
+      if (res.status === 502) toast(j.error)
       clear()
       window.location.href = j.redirect
     } catch { setFormError('Mất kết nối, vui lòng thử lại'); setBusy(false) }
@@ -78,7 +89,7 @@ export function Checkout() {
         <div className="co-block"><h3>1. Thông tin người nhận</h3>
           <div className="form-grid">
             <F errs={errs} name="name" label="Họ và tên *"><input name="name" autoComplete="name" /></F>
-            <F errs={errs} name="phone" label="Số điện thoại *"><input name="phone" type="tel" autoComplete="tel" inputMode="tel" /></F>
+            <F errs={errs} name="phone" label="Số điện thoại *"><input name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="09xx xxx xxx" /></F>
             <F errs={errs} name="email" label="Email" full hint="Nhận xác nhận đơn hàng & hóa đơn"><input name="email" type="email" autoComplete="email" /></F>
             {ship !== 'pickup' && <>
               <F errs={errs} name="province" label="Tỉnh / Thành phố *"><select name="province" defaultValue=""><option value="">Chọn tỉnh / thành</option>{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></F>
@@ -88,7 +99,7 @@ export function Checkout() {
             <F errs={errs} name="note" label="Ghi chú giao hàng" full><textarea name="note" placeholder="VD: Giao giờ hành chính, cần xe nhỏ vào hẻm, gọi trước 30 phút…" style={{ minHeight: 80 }} /></F>
             <label className="check full"><input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} /> Xuất hóa đơn VAT cho công ty</label>
             {vat && <div className="full form-grid">
-              <label className="field">Tên công ty<input name="company" /></label><label className="field">Mã số thuế<input name="taxCode" /></label>
+              <label className="field">Tên công ty<input name="company" /></label><F errs={errs} name="taxCode" label="Mã số thuế *"><input name="taxCode" inputMode="numeric" /></F>
               <label className="field full">Địa chỉ xuất hóa đơn<input name="taxAddress" /></label>
             </div>}
           </div>
@@ -101,8 +112,12 @@ export function Checkout() {
           </div>
         </div>
         <div className="co-block"><h3>3. Phương thức thanh toán</h3>
+          {PAY_GROUPS.map((g) => {
+            const ms = g.methods.filter((m) => (enabled as string[]).includes(m))
+            if (!ms.length) return null
+            return <div key={g.title} className="pay-group"><p className="pay-group__title">{g.title}</p>
           <div className="radio-cards">
-            {enabled.map((m) => {
+            {ms.map((m) => {
               const info = PAY_INFO[m]; const disabled = m === 'cod' && codBlocked
               return (
                 <div key={m}>
@@ -117,7 +132,8 @@ export function Checkout() {
                 </div>
               )
             })}
-          </div>
+          </div></div>
+          })}
         </div>
         <label className="check" style={{ margin: '8px 0 0' }}><input type="checkbox" name="agree" /> Tôi đồng ý với&nbsp;<Link href="/chinh-sach" style={{ textDecoration: 'underline' }} target="_blank">chính sách mua hàng & đổi trả</Link></label>
       </form>
@@ -126,11 +142,13 @@ export function Checkout() {
         <h3>Đơn hàng của bạn</h3>
         <div className="mini-items">{lines.map((l) => (
           <div key={l.key} className="mini-item"><span className="t" style={{ backgroundImage: bgImage(l.img, l.tex) }}><i>{num(l.qty)}</i></span>
-            <div>{l.name}<small>{[l.size, l.finish].filter(Boolean).join(' · ')}</small></div><b>{fmt(l.price * l.qty)}</b></div>))}
+            <div>{l.name}<small>{[l.size, l.finish].filter(Boolean).join(' · ')} · {num(l.qty)} {l.unit}</small></div><b>{fmt(Math.round(l.price * l.qty))}</b></div>))}
         </div>
         <div className="coupon">
           <input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="Mã giảm giá" aria-label="Mã giảm giá" />
-          <button type="button" className="btn btn--outline btn--sm" onClick={() => { if (coupon.trim()) setApplied(coupon.trim().toUpperCase()) }}>Áp dụng</button>
+          {applied && priced?.couponCode
+            ? <button type="button" className="btn btn--outline btn--sm" onClick={() => { setApplied(''); setCoupon('') }}>Gỡ mã</button>
+            : <button type="button" className="btn btn--outline btn--sm" onClick={() => { if (coupon.trim()) setApplied(coupon.trim().toUpperCase()) }}>Áp dụng</button>}
         </div>
         <div className="sum-row"><span>Tạm tính</span><span>{priced ? fmt(priced.subtotal) : '…'}</span></div>
         {priced?.discount ? <div className="sum-row" style={{ color: 'var(--ok)' }}><span>Giảm giá ({priced.couponCode})</span><span>-{fmt(priced.discount)}</span></div> : null}
@@ -144,6 +162,10 @@ export function Checkout() {
         </button>
         <div className="secure"><Icon name="lock" /> Thanh toán bảo mật SSL · Cổng thanh toán được cấp phép</div>
       </aside>
+      <div className="co-sticky" aria-hidden="true">
+        <div><span className="muted">Tổng cộng</span><b>{priced ? fmt(priced.total) : '…'}</b>{pay === 'deposit' && priced ? <small>Cọc trước {fmt(priced.amountDue)}</small> : null}</div>
+        <button className="btn btn--primary" form="coForm" tabIndex={-1} disabled={busy || !priced || Boolean(priced.errors?.length)}>{busy ? 'Đang xử lý…' : 'Đặt hàng'}</button>
+      </div>
     </div>
   )
 }

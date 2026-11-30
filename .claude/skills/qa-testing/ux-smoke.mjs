@@ -15,8 +15,9 @@ async function run(name, viewport, isMobile) {
   const ctx = await browser.newContext({ viewport, isMobile, hasTouch: isMobile, locale: 'vi-VN' })
   const page = await ctx.newPage()
   const errors = []
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)) })
-  page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message.slice(0, 200)))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.text().slice(0, 160)} @ ${page.url().replace(B, '')}`) })
+  page.on('pageerror', (e) => errors.push(`PAGEERROR ${e.message.slice(0, 160)} @ ${page.url().replace(B, '')}`))
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('/khong-ton-tai')) errors.push(`HTTP ${r.status()} ${r.url().replace(B, '')}`) })
   const shot = (n, full = false) => page.screenshot({ path: `${OUT}/${name}-${n}.png`, fullPage: full })
 
   const t0 = Date.now()
@@ -51,15 +52,19 @@ async function run(name, viewport, isMobile) {
   await page.fill('.search-box input', 'Lavabo'); await page.waitForTimeout(1200)
   log(name, 'search hits "Lavabo":', await page.locator('.sr-item').count())
   await page.keyboard.press('Escape'); await page.waitForTimeout(300)
-  log(name, 'search overlay still open after Esc:', await page.locator('.search-overlay').count())
-  if (await page.locator('.search-overlay').count()) await page.click('.search-overlay button[aria-label="Đóng"]')
+  log(name, 'search overlay still open after Esc (want 0):', await page.locator('.search-overlay').count())
+  if (await page.locator('.search-overlay').count()) await page.click('.search-overlay button[aria-label^="Đóng"]')
 
   // catalog
   await page.goto(B + '/san-pham', { waitUntil: 'networkidle' }); await shot('06-catalog')
   log(name, 'catalog cards:', await page.locator('.p-card').count())
   if (isMobile) { await page.click('.filter-toggle'); await page.waitForTimeout(400); await shot('07-filters-mobile') ; await page.click('.filters button[aria-label="Đóng"]') }
   await page.locator('.color-dot').first().click({ force: true }); await page.waitForTimeout(300)
-  log(name, 'after color filter cards:', await page.locator('.p-card').count(), 'url:', page.url())
+  await page.waitForTimeout(500)
+  log(name, 'after color filter cards:', await page.locator('.p-card').count(), 'url (want ?mau=):', page.url().replace(B, ''))
+  await page.locator('.p-card__name a').first().click(); await page.waitForURL(/san-pham\/.+/)
+  await page.goBack(); await page.waitForTimeout(800)
+  log(name, 'lọc → mở SP → Back, url (want ?mau=):', page.url().replace(B, ''), 'cards:', await page.locator('.p-card').count())
 
   // PDP
   await page.goto(B + '/san-pham/gach-terrazzo-venezia-60x60', { waitUntil: 'networkidle' }); await shot('08-pdp')
@@ -73,8 +78,13 @@ async function run(name, viewport, isMobile) {
   await page.keyboard.press('Escape'); await page.waitForTimeout(300)
 
   // cart + checkout
-  await page.goto(B + '/gio-hang', { waitUntil: 'networkidle' }); await shot('12-cart', true)
+  await page.goto(B + '/gio-hang', { waitUntil: 'networkidle' })
+  const qi = page.locator('.cart-table .qty input').first()
+  await qi.fill('30'); await qi.press('Enter'); await page.waitForTimeout(400)
+  log(name, 'cart qty typed 30 m² ->', await page.locator('.cart-table .qty input').first().inputValue(), '(want 30,24 = 21 hộp)')
+  await shot('12-cart', true)
   await page.goto(B + '/thanh-toan', { waitUntil: 'networkidle' }); await page.waitForTimeout(800); await shot('13-checkout', true)
+  log(name, 'sticky checkout bar visible:', await page.locator('.co-sticky').isVisible())
   await page.click('#coForm button[type=submit], .summary button[form=coForm]'); await page.waitForTimeout(500); await shot('14-checkout-errors')
   log(name, 'invalid fields shown:', await page.locator('.is-invalid').count())
   await page.fill('input[name=name]', 'Khách UX'); await page.fill('input[name=phone]', '0905123456')
@@ -88,6 +98,13 @@ async function run(name, viewport, isMobile) {
   log(name, 'after order url:', page.url().replace(/t=\w+/, 't=***'))
 
   // misc pages
+  await page.goto(B + '/san-pham', { waitUntil: 'networkidle' })
+  await page.locator('.p-card__fav').first().click(); await page.waitForTimeout(300)
+  await page.goto(B + '/yeu-thich', { waitUntil: 'networkidle' }); await page.waitForTimeout(800)
+  log(name, 'favorites page cards:', await page.locator('.p-card').count()); await shot('16-favorites')
+  await page.goto(B + '/du-an', { waitUntil: 'networkidle' })
+  await page.locator('a.proj').first().click(); await page.waitForURL(/du-an\/.+/); await page.waitForLoadState('networkidle')
+  log(name, 'project detail:', page.url().replace(B, ''), 'products:', await page.locator('.p-card').count()); await shot('17-project', true)
   for (const p of ['/du-an', '/gioi-thieu', '/lien-he', '/tai-khoan', '/chinh-sach']) {
     await page.goto(B + p, { waitUntil: 'networkidle' }); await shot('20' + p.replace(/\//g, '_'), true)
   }

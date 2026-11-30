@@ -4,7 +4,7 @@ import { bgImage, type TexSpec } from '@/lib/texture'
 import { useShop } from './Providers'
 import { Icon } from './Sprite'
 
-export type QuoteCtx = { mode: 'quote' | 'sample' | 'visit'; product?: string; tex?: TexSpec | null; img?: string | null }
+export type QuoteCtx = { mode: 'quote' | 'sample' | 'visit'; product?: string; productIds?: number[]; tex?: TexSpec | null; img?: string | null; note?: string }
 const DEFAULT_TEX: TexSpec = { t: 'terrazzo', base: '#ece6dc', chips: ['#c9b9a3', '#8f8476', '#d8cfc2', '#a7765a', '#fff'], seed: 4 }
 
 export async function sendRequest(data: Record<string, unknown>) {
@@ -17,6 +17,7 @@ export function QuoteModal({ ctx, onClose }: { ctx: QuoteCtx; onClose: () => voi
   const { toast, lines } = useShop()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [today] = useState(() => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10))
   const { mode } = ctx
   const title = mode === 'sample' ? 'Đặt mẫu miễn phí' : mode === 'visit' ? 'Đặt lịch tham quan' : 'Nhận báo giá công trình'
   const desc = mode === 'sample' ? 'Nhận tối đa 5 mẫu vật liệu thật, giao tận nơi trong 48h.' : mode === 'visit' ? 'Chuyên viên sẽ đón tiếp và tư vấn riêng cho bạn.' : 'Báo giá chi tiết trong 24h – chiết khấu tốt cho nhà thầu.'
@@ -28,7 +29,7 @@ export function QuoteModal({ ctx, onClose }: { ctx: QuoteCtx; onClose: () => voi
     if (!f.checkValidity()) { f.reportValidity(); return }
     setBusy(true); setErr(null)
     try {
-      await sendRequest({ type: mode, ...Object.fromEntries(new FormData(f)) })
+      await sendRequest({ type: mode, ...Object.fromEntries(new FormData(f)), productIds: ctx.productIds, source: location.pathname + location.search })
       toast('Đã gửi! Chúng tôi sẽ liên hệ trong thời gian sớm nhất.'); onClose()
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
@@ -50,7 +51,7 @@ export function QuoteModal({ ctx, onClose }: { ctx: QuoteCtx; onClose: () => voi
               <label className="field full">Địa chỉ nhận mẫu *<input name="address" required autoComplete="street-address" /></label>
             </>}
             {mode === 'visit' && <>
-              <label className="field">Ngày *<input type="date" name="visitDate" required /></label>
+              <label className="field">Ngày *<input type="date" name="visitDate" required min={today} /></label>
               <label className="field">Khung giờ<select name="timeline"><option>Sáng (8:00 – 11:30)</option><option>Chiều (13:30 – 17:00)</option></select></label>
             </>}
             {mode === 'quote' && <>
@@ -59,7 +60,7 @@ export function QuoteModal({ ctx, onClose }: { ctx: QuoteCtx; onClose: () => voi
               <label className="field full">Sản phẩm quan tâm<input name="products" defaultValue={defaultProducts} placeholder="VD: Gạch 60×60, sàn gỗ sồi…" /></label>
               <label className="field">Diện tích dự kiến<div className="suffix"><input name="area" type="number" min="0" /><span>m²</span></div></label>
               <label className="field">Thời gian thi công<select name="timeline"><option>Trong 1 tháng</option><option>1 – 3 tháng</option><option>Trên 3 tháng</option></select></label>
-              <label className="field full">Ghi chú / Link bản vẽ<textarea name="note" placeholder="Mô tả yêu cầu hoặc gửi link bản vẽ" /></label>
+              <label className="field full">Ghi chú / Link bản vẽ<textarea name="note" defaultValue={ctx.note} placeholder="Mô tả yêu cầu hoặc gửi link bản vẽ" /></label>
             </>}
           </div>
           {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 12 }}>{err}</p>}

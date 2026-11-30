@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import type { ProductView } from '@/lib/data'
+import { normalizeQty } from '@/lib/pricing'
 import { texture } from '@/lib/texture'
 import { fmt, num } from './format'
 import { toAdd } from './ProductCard'
@@ -32,15 +33,25 @@ export function Gallery({ p }: { p: ProductView }) {
   )
 }
 
+function Opt({ label, list, val, set }: { label: string; list: string[]; val: string; set: (v: string) => void }) {
+  if (!list.length) return null
+  return (
+    <div className="opt" role="radiogroup" aria-label={label}><div className="opt__label">{label} <span>{val}</span></div>
+      <div className="opt__list">{list.map((s) => <button key={s} role="radio" aria-checked={s === val} className={`opt__btn ${s === val ? 'is-active' : ''}`} onClick={() => set(s)}>{s}</button>)}</div></div>
+  )
+}
+
 export function BuyBox({ p, warranty }: { p: ProductView; warranty?: string }) {
   const { add, openQuote, settings } = useShop()
-  const step = p.boxM2 || 1
+  const byBox = Boolean(p.boxM2 && p.unit === 'm²')
+  const step = byBox ? p.boxM2! : 1
+  const norm = (q: number) => normalizeQty(q, p) || step
   const [size, setSize] = useState(p.sizes[0] || '')
   const [finish, setFinish] = useState(p.finishes[0] || '')
   const [qty, setQty] = useState(step)
   const [area, setArea] = useState('')
   const [waste, setWaste] = useState(5)
-  const isArea = p.unit === 'm²' && p.boxM2
+  const isArea = byBox
   const a = Number(area)
   const boxes = isArea && a > 0 ? Math.ceil((a * (1 + waste / 100)) / p.boxM2!) : 0
   const m2 = Math.round(boxes * (p.boxM2 || 0) * 100) / 100
@@ -48,10 +59,6 @@ export function BuyBox({ p, warranty }: { p: ProductView; warranty?: string }) {
     setArea(v); const n = Number(v)
     if (isArea && n > 0) setQty(Math.round(Math.ceil((n * (1 + w / 100)) / p.boxM2!) * p.boxM2! * 100) / 100)
   }
-  const Opt = ({ label, list, val, set }: { label: string; list: string[]; val: string; set: (v: string) => void }) => list.length ? (
-    <div className="opt"><div className="opt__label">{label} <span>{val}</span></div>
-      <div className="opt__list">{list.map((s) => <button key={s} className={`opt__btn ${s === val ? 'is-active' : ''}`} onClick={() => set(s)} aria-pressed={s === val}>{s}</button>)}</div></div>
-  ) : null
 
   return (
     <>
@@ -72,15 +79,16 @@ export function BuyBox({ p, warranty }: { p: ProductView; warranty?: string }) {
       )}
       <div className="buy">
         <div className="qty">
-          <button onClick={() => setQty(Math.max(step, Math.round((qty - step) * 100) / 100))} aria-label="Giảm"><Icon name="minus" className="" /></button>
-          <input type="number" value={qty} min={step} step={step} onChange={(e) => setQty(Math.max(0, +e.target.value))} aria-label="Số lượng" />
-          <button onClick={() => setQty(Math.round((qty + step) * 100) / 100)} aria-label="Tăng"><Icon name="plus" className="" /></button>
+          <button onClick={() => setQty(norm(Math.max(step, qty - step)))} aria-label="Giảm"><Icon name="minus" className="" /></button>
+          <input type="number" value={qty} min={step} step={step} inputMode="decimal" onChange={(e) => setQty(Math.max(0, +e.target.value))} onBlur={() => setQty(norm(qty))} aria-label={`Số lượng (${p.unit})`} />
+          <button onClick={() => setQty(norm(qty + step))} aria-label="Tăng"><Icon name="plus" className="" /></button>
         </div>
-        <button className="btn btn--primary" onClick={() => add({ ...toAdd(p), size, finish, qty: qty > 0 ? qty : step })}><Icon name="bag" /> Thêm vào giỏ hàng</button>
+        <button className="btn btn--primary" onClick={() => { const q = norm(qty); setQty(q); add({ ...toAdd(p), size, finish, qty: q }) }}><Icon name="bag" /> Thêm vào giỏ hàng</button>
       </div>
+      {byBox && <p className="muted buy__hint">= {Math.ceil(qty / step - 1e-9)} hộp × {step} m² · Bán nguyên hộp, số lượng được làm tròn lên</p>}
       <div className="pdp__secondary">
-        <button className="btn btn--outline" onClick={() => openQuote({ mode: 'sample', product: p.name, tex: p.tex, img: p.img })}><Icon name="swatch" /> Đặt mẫu miễn phí</button>
-        <button className="btn btn--outline" onClick={() => openQuote({ mode: 'quote', product: `${p.name} – ${size} ${finish}`, tex: p.tex, img: p.img })}><Icon name="chat" /> Báo giá số lượng lớn</button>
+        <button className="btn btn--outline" onClick={() => openQuote({ mode: 'sample', product: p.name, productIds: [p.id], tex: p.tex, img: p.img })}><Icon name="swatch" /> Đặt mẫu miễn phí</button>
+        <button className="btn btn--outline" onClick={() => openQuote({ mode: 'quote', product: `${p.name} – ${size} ${finish}`, productIds: [p.id], tex: p.tex, img: p.img })}><Icon name="chat" /> Báo giá số lượng lớn</button>
       </div>
       <ul className="perks">
         <li><Icon name="truck" /> Giao trong 24h nội thành Đà Nẵng · Miễn phí cho đơn từ {fmt(settings.freeShipThreshold ?? 5000000)}</li>

@@ -12,10 +12,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <div className="container auth">
         <form className="contact__card" action="/tra-cuu" method="get">
           <div className="form-grid">
-            <label className="field full">Mã đơn hàng<input name="code" required placeholder="VD: GH2611131234" /></label>
-            <label className="field full">Số điện thoại<input name="phone" type="tel" required /></label>
+            <label className="field full">Mã đơn hàng<input name="code" required placeholder="VD: GH2611131234" autoCapitalize="characters" pattern="[Gg][Hh][0-9]{10}" title="Mã đơn dạng GH + 10 chữ số" /></label>
+            <label className="field full">Số điện thoại<input name="phone" type="tel" required inputMode="tel" autoComplete="tel" /></label>
           </div>
-          {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 12 }}>Không tìm thấy đơn hàng khớp với thông tin đã nhập.</p>}
+          {err && <p role="alert" style={{ color: 'var(--danger)', fontSize: 13, marginTop: 12 }}>{err === '2' ? 'Bạn tra cứu quá nhiều lần, vui lòng thử lại sau ít phút.' : 'Không tìm thấy đơn hàng khớp với mã đơn và số điện thoại đã nhập.'}</p>}
           <button className="btn btn--primary btn--block" style={{ marginTop: 20 }}>Tra cứu <Icon name="arrow" /></button>
         </form>
         <div className="contact__card">

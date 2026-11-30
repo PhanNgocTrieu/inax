@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Fab />
           <Suspense><Reveal /></Suspense>
         </Providers>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       </body>
     </html>
   )

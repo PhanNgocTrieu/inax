@@ -20,13 +20,14 @@ export function Reveal() {
 }
 
 export function Fab() {
-  const { settings: s, toast } = useShop()
+  const { settings: s } = useShop()
   const zalo = (s.zalo || '').replace(/\D/g, '')
+  const tel = (s.hotline || '').replace(/\s/g, '')
+  if (!zalo && !tel) return null
   return (
     <div className="fab">
-      <a className="fab__btn fab__btn--zalo" href={zalo ? `https://zalo.me/${zalo}` : '#'} target="_blank" rel="noopener"
-        onClick={(e) => { if (!zalo) { e.preventDefault(); toast('Chưa cấu hình số Zalo') } }} aria-label="Chat Zalo">Zalo</a>
-      <a className="fab__btn" href={`tel:${(s.hotline || '').replace(/\s/g, '')}`} aria-label="Gọi hotline"><Icon name="phone" className="" /></a>
+      {zalo && <a className="fab__btn fab__btn--zalo" href={`https://zalo.me/${zalo}`} target="_blank" rel="noopener" aria-label="Chat Zalo">Zalo</a>}
+      {tel && <a className="fab__btn" href={`tel:${tel}`} aria-label={`Gọi hotline ${s.hotline}`}><Icon name="phone" className="" /></a>}
     </div>
   )
 }

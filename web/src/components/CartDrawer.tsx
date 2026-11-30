@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { useState } from 'react'
 import { bgImage } from '@/lib/texture'
 import { fmt, num } from './format'
 import { useShop, type CartLine } from './Providers'
@@ -16,8 +17,22 @@ export function ShipBar() {
   )
 }
 
+/** Ô số lượng nhập tay: gõ tự do, làm tròn theo quy cách khi rời ô / Enter */
+function QtyInput({ l }: { l: CartLine }) {
+  const { setQty } = useShop()
+  const [v, setV] = useState(num(l.qty))
+  const commit = () => {
+    const n = Number(v.replace(/\./g, '').replace(',', '.'))
+    if (n > 0) setQty(l.key, n)
+    else setV(num(l.qty))
+  }
+  return <input value={v} inputMode="decimal" onChange={(e) => setV(e.target.value)} onBlur={commit}
+    onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} aria-label={`Số lượng ${l.name} (${l.unit})`} />
+}
+
 export function LineItem({ l, big }: { l: CartLine; big?: boolean }) {
   const { step, remove } = useShop()
+  const boxes = l.boxM2 && l.unit === 'm²' ? Math.round(l.qty / l.boxM2) : null
   return (
     <div className="line-item">
       <Link href={`/san-pham/${l.slug}`} className="line-item__img" style={{ backgroundImage: bgImage(l.img, l.tex) }} aria-label={l.name} />
@@ -27,15 +42,15 @@ export function LineItem({ l, big }: { l: CartLine; big?: boolean }) {
         <div className="line-item__row">
           <div className="qty qty--sm">
             <button onClick={() => step(l.key, -1)} aria-label="Giảm"><Icon name="minus" className="" /></button>
-            <input value={num(l.qty)} readOnly aria-label="Số lượng" />
+            <QtyInput key={l.qty} l={l} />
             <button onClick={() => step(l.key, 1)} aria-label="Tăng"><Icon name="plus" className="" /></button>
           </div>
-          <span className="muted" style={{ fontSize: 13, marginRight: 'auto' }}>{l.unit}</span>
-          {!big && <b>{fmt(l.price * l.qty)}</b>}
+          <span className="muted" style={{ fontSize: 13, marginRight: 'auto' }}>{l.unit}{boxes ? ` · ${boxes} hộp` : ''}</span>
+          {!big && <b>{fmt(Math.round(l.price * l.qty))}</b>}
         </div>
         <button className="rm" onClick={() => remove(l.key)}><Icon name="trash" /> Xóa</button>
       </div>
-      {big && <b style={{ fontSize: 16 }}>{fmt(l.price * l.qty)}</b>}
+      {big && <b style={{ fontSize: 16 }}>{fmt(Math.round(l.price * l.qty))}</b>}
     </div>
   )
 }

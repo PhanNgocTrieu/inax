@@ -34,9 +34,16 @@ export default async function ProductPage({ params }: { params: P }) {
   ]
   const warranty = p.specs.find((s) => /bảo hành/i.test(s.label))?.value
   const roomNames = p.rooms.map((r) => ROOMS.find((x) => x.id === r)?.name.toLowerCase()).filter(Boolean).join(', ')
+  const base = process.env.NEXT_PUBLIC_SITE_URL || ''
+  const crumbs = {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [['Trang chủ', '/'], ['Sản phẩm', '/san-pham'], [p.cat.name, `/san-pham?cat=${p.cat.slug}`], [p.name, `/san-pham/${p.slug}`]]
+      .map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: base + path })),
+  }
   const ld = {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: p.sku || undefined, brand: p.brand || undefined, image: p.images,
-    offers: { '@type': 'Offer', priceCurrency: 'VND', price: p.price, availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder' },
+    description: p.description || undefined, category: p.cat.name,
+    offers: { '@type': 'Offer', priceCurrency: 'VND', price: p.price, url: `${base}/san-pham/${p.slug}`, availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder' },
   }
   return (
     <>
@@ -69,7 +76,7 @@ export default async function ProductPage({ params }: { params: P }) {
         <div className="section__head"><div><p className="eyebrow">Gợi ý cho bạn</p><h2 className="display h2">Sản phẩm liên quan</h2></div></div>
         <div className="p-grid">{[...related, ...more].map((x) => <ProductCard key={x.id} p={x} />)}</div>
       </div></section>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, crumbs]).replace(/</g, '\\u003c') }} />
     </>
   )
 }

@@ -26,12 +26,11 @@ export function CartPage() {
         </div>
         <aside className="summary">
           <h3>Tóm tắt đơn hàng</h3>
-          <div className="sum-row"><span>Tạm tính</span><span>{fmt(subtotal)}</span></div>
           <div className="sum-row"><span>Vận chuyển</span><span>Tính ở bước thanh toán</span></div>
-          <div className="sum-row sum-row--total"><span>Tạm tính</span><span>{fmt(subtotal)}</span></div>
+          <div className="sum-row sum-row--total"><span>Tổng (chưa gồm ship)</span><span>{fmt(subtotal)}</span></div>
           <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>Đã bao gồm VAT · Mã giảm giá nhập ở bước thanh toán</p>
           <Link href="/thanh-toan" className="btn btn--primary btn--block" style={{ marginTop: 20 }}>Tiến hành thanh toán <Icon name="arrow" /></Link>
-          <button className="btn btn--outline btn--block" style={{ marginTop: 10 }} onClick={() => openQuote({ mode: 'quote', product: '__cart' })}>Gửi giỏ hàng để nhận báo giá</button>
+          <button className="btn btn--outline btn--block" style={{ marginTop: 10 }} onClick={() => openQuote({ mode: 'quote', product: '__cart', productIds: lines.map((l) => l.id) })}>Gửi giỏ hàng để nhận báo giá</button>
           <div className="secure"><Icon name="lock" /> Thanh toán bảo mật SSL</div>
         </aside>
       </div>

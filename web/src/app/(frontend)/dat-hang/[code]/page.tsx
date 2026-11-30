@@ -45,6 +45,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div className="order-card">
           <h3 className="display h3" style={{ marginBottom: 16 }}>Chuyển khoản {pm === 'deposit' ? 'tiền cọc' : 'để hoàn tất'}</h3>
           <div className="qr-wrap">
+            {/* Ảnh QR động từ vietqr.io (theo số tiền) – không cần tối ưu qua next/image */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             {qr ? <img className="qr" src={qr} alt={`Mã QR chuyển khoản đơn ${o.code}`} /> : <div className="qr" style={{ display: 'grid', placeItems: 'center', fontSize: 12, textAlign: 'center' }}>Chưa cấu hình tài khoản nhận tiền</div>}
             <div className="bank-info">
               <span>Ngân hàng: <b>{s.bankName || s.bankCode || '(chưa cấu hình)'}</b></span>

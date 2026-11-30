@@ -608,7 +608,6 @@ em.accent { font-style: italic; color: var(--green-2); padding-right: .08em; }
   body { font-size: 14.5px; }
   .hide-sm { display: none !important; }
   .topbar__inner { justify-content: center; }
-  .topbar__left { display: none; }
   .p-grid, .p-grid--3 { grid-template-columns: repeat(2, 1fr); gap: 24px 12px; }
   .p-card__quick { display: none; }
   .p-card__fav { opacity: 1; }
@@ -642,3 +641,59 @@ em.accent { font-style: italic; color: var(--green-2); padding-right: .08em; }
   .co-block, .summary { padding: 20px; }
   .co-block h3 { flex-wrap: wrap; }
 }
+
+/* ===================== Bổ sung 12/2026 ===================== */
+/* Header: topbar mobile, menu Không gian, nhãn menu mobile */
+.topbar .only-mobile { display: none; }
+.mega__inner--rooms { grid-template-columns: repeat(4, 1fr); }
+.mega__room { display: grid; gap: 6px; padding: 12px; border-radius: var(--r); transition: background .2s; }
+.mega__room:hover, .mega__cat:focus-visible, .mega__room:focus-visible { background: var(--bg); }
+.mega__room .thumb { aspect-ratio: 16/10; border-radius: var(--r-sm); background-size: cover; background-position: center; margin-bottom: 6px; }
+.mega__room b { font-weight: 500; }
+.mega__room span { font-size: 13px; color: var(--muted); }
+.mnav__label { display: block; padding: 18px 0 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--clay); }
+.qty--sm input { width: 58px; }
+:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .topbar .only-mobile { display: inline-flex; gap: 6px; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar__right:empty { display: none; }
+}
+
+/* Checkout: nhóm thanh toán + thanh đặt hàng dính đáy (mobile) */
+.pay-group + .pay-group { margin-top: 18px; }
+.pay-group__title { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.co-sticky { display: none; }
+.filters__foot { display: grid; gap: 8px; padding-top: 20px; }
+.buy__hint { font-size: 13px; margin-top: 8px; }
+@media (max-width: 1024px) {
+  .co-sticky { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; gap: 16px; align-items: center; justify-content: space-between;
+    padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(24, 32, 28, .08); }
+  .co-sticky > div { display: grid; line-height: 1.25; }
+  .co-sticky span { font-size: 12px; }
+  .co-sticky b { font-size: 18px; }
+  .co-sticky small { font-size: 12px; color: var(--clay); }
+  .co-sticky .btn { flex: none; min-width: 150px; }
+  body:has(.co-sticky) .fab { bottom: 92px; }
+  .filters__foot { position: sticky; bottom: 0; background: var(--surface); padding-bottom: 16px; }
+}
+
+/* Chi tiết dự án */
+.page-banner--tall { min-height: 420px; display: flex; align-items: flex-end; }
+.project-detail { display: grid; grid-template-columns: 1fr 360px; gap: 56px; align-items: start; }
+.project-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 32px; }
+.project-gallery__img { aspect-ratio: 4/3; border-radius: var(--r); background-size: cover; background-position: center; }
+.project-facts { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 28px; position: sticky; top: 100px; display: grid; }
+.project-facts dl { display: grid; gap: 14px; margin-bottom: 24px; }
+.project-facts dt { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.project-facts dd { font-size: 17px; margin: 2px 0 0; }
+@media (max-width: 1024px) { .project-detail { grid-template-columns: 1fr; gap: 32px; } .project-facts { position: static; } }
+
+/* Báo giá B2B */
+.quote-page { display: grid; grid-template-columns: 1fr 380px; gap: 40px; align-items: start; padding-bottom: 96px; }
+.quote-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.quote-table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 0 8px 10px 0; border-bottom: 1px solid var(--line); }
+.quote-table td { padding: 12px 8px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.quote-table td small { display: block; color: var(--muted); }
+.quote-table td:nth-child(n+2), .quote-table th:nth-child(n+2) { text-align: right; white-space: nowrap; }
+@media (max-width: 1024px) { .quote-page { grid-template-columns: 1fr; } }

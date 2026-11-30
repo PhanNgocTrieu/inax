@@ -59,8 +59,20 @@ export async function seed(payload: Payload) {
   for (const p of missing) await payload.update({ collection: 'products', id: p.id, data: {}, overrideAccess: true })
   if (missing.length) log(`cập nhật tìm kiếm cho ${missing.length} sản phẩm`)
 
+  // Liên kết dự án ↔ sản phẩm theo tên vật liệu (mọi từ có nghĩa của cụm phải có trong tên SP)
+  const GENERIC = new Set(['thiết', 'bị', 'vệ', 'sinh', 'sơn', 'hiệu', 'ứng'])
+  const words = (t: string) => t.toLowerCase().split(/\s+/).filter(Boolean)
+  const productsFor = (materials: string) => Object.entries(prodIds)
+    .filter(([name]) => materials.split(',').some((m) => {
+      const need = words(m).filter((w) => !GENERIC.has(w))
+      const have = new Set(words(name))
+      return need.length > 0 && need.every((w) => have.has(w))
+    }))
+    .map(([, id]) => id)
   for (const pr of data.projects) {
-    await upsert(payload, 'projects', 'slug', pr.id, { name: pr.name, slug: pr.id, type: pr.type, year: pr.year, area: pr.area, materials: pr.materials, location: 'Đà Nẵng', texture: pr.tex })
+    const products = productsFor(pr.materials)
+    const d = await upsert(payload, 'projects', 'slug', pr.id, { name: pr.name, slug: pr.id, type: pr.type, year: pr.year, area: pr.area, materials: pr.materials, location: 'Đà Nẵng', texture: pr.tex, products })
+    if (!(d as { products?: unknown[] }).products?.length && products.length) await payload.update({ collection: 'projects', id: d.id, data: { products }, overrideAccess: true })
   }
   log(`${data.projects.length} dự án`)
 

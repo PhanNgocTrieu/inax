@@ -4,7 +4,7 @@ import type { Where } from 'payload'
 import { Catalog } from '@/components/Catalog'
 import { Crumbs } from '@/components/Crumbs'
 import { ROOMS } from '@/lib/constants'
-import { getCategories, getProducts } from '@/lib/data'
+import { getCategories, getProducts, searchWhere } from '@/lib/data'
 import { bgImage, texture } from '@/lib/texture'
 
 type SP = Promise<{ cat?: string; room?: string; q?: string }>
@@ -20,11 +20,13 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
   const cats = await getCategories()
   const c = cat ? cats.find((x) => x.slug === cat) : undefined
   const r = room ? ROOMS.find((x) => x.id === room) : undefined
-  const where: Where = {}
-  if (c) where.category = { equals: c.id }
-  if (q) where.name = { like: q }
+  const conds: Where[] = []
+  if (c) conds.push({ category: { equals: c.id } })
+  const sw = q ? searchWhere(q) : null
+  if (sw) conds.push(sw)
+  const where: Where = conds.length ? { and: conds } : {}
   const products = await getProducts(where, 500)
-  const title = c ? c.name : r ? r.name : q ? `Kết quả cho “${q}”` : 'Tất cả sản phẩm'
+  const title = q ? `Kết quả cho “${q}”` : c ? c.name : r ? r.name : 'Tất cả sản phẩm'
   const sub = c ? c.short : r ? r.desc : 'Vật liệu chính hãng cho nhà ở và công trình.'
   const bannerBg = c ? bgImage(c.img, c.tex) : texture(r ? r.tex : cats[1]?.tex)
   return (
@@ -40,7 +42,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
           <Link href="/san-pham" className={`chip-btn chip-btn--plain ${!c && !r ? 'is-active' : ''}`}>Tất cả</Link>
           {cats.map((x) => <Link key={x.id} href={`/san-pham?cat=${x.slug}`} className={`chip-btn ${c?.id === x.id ? 'is-active' : ''}`}><span className="t" style={{ backgroundImage: bgImage(x.img, x.tex) }} />{x.name}</Link>)}
         </div>
-        <Catalog key={`${cat}-${room}-${q}`} products={products} initialRoom={r?.id} />
+        <Catalog key={`${cat}-${q}`} products={products} />
       </div>
     </>
   )

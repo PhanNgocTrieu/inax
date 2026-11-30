@@ -27,10 +27,10 @@ export function ProductCard({ p }: { p: ProductView }) {
           {p.badges.map((b) => <span key={b} className={`badge ${b === 'Ưu đãi' ? 'badge--sale' : b === 'Mới' ? 'badge--new' : ''}`}>{b}</span>)}
           {p.oldPrice ? <span className="badge badge--sale">-{Math.round((1 - p.price / p.oldPrice) * 100)}%</span> : null}
         </div>
-        <button className={`p-card__fav ${fav ? 'is-on' : ''}`} onClick={() => toggleFav(p.id)} aria-label="Yêu thích" aria-pressed={fav}><Icon name="heart" className="" /></button>
+        <button className={`p-card__fav ${fav ? 'is-on' : ''}`} onClick={() => toggleFav(p.id)} aria-label={fav ? `Bỏ ${p.name} khỏi yêu thích` : `Thêm ${p.name} vào yêu thích`} aria-pressed={fav}><Icon name="heart" className="" /></button>
         <div className="p-card__quick">
           <button className="btn btn--primary" onClick={() => add(toAdd(p))}><Icon name="bag" /> Thêm vào giỏ</button>
-          <button className="btn btn--light" title="Đặt mẫu" aria-label="Đặt mẫu" onClick={() => openQuote({ mode: 'sample', product: p.name, tex: p.tex, img: p.img })}><Icon name="swatch" /></button>
+          <button className="btn btn--light" title="Đặt mẫu" aria-label="Đặt mẫu" onClick={() => openQuote({ mode: 'sample', product: p.name, productIds: [p.id], tex: p.tex, img: p.img })}><Icon name="swatch" /></button>
         </div>
       </div>
       <div className="p-card__body">
