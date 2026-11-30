@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { safeEqual } from './sig'
 
 /** Tích hợp VNPAY v2.1.0 – https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html */
 const cfg = () => ({
@@ -35,7 +36,7 @@ export function vnpayUrl(o: { code: string; amount: number; info: string; ip: st
 export function vnpayVerify(search: URLSearchParams) {
   const params: Record<string, string> = {}
   search.forEach((v, k) => { if (k.startsWith('vnp_') && k !== 'vnp_SecureHash' && k !== 'vnp_SecureHashType') params[k] = v })
-  const valid = sign(encode(params)) === (search.get('vnp_SecureHash') || '').toLowerCase()
+  const valid = Boolean(cfg().secret) && safeEqual(sign(encode(params)), search.get('vnp_SecureHash') || '')
   return {
     valid,
     code: params.vnp_TxnRef,

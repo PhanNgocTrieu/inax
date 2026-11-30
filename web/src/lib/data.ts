@@ -3,6 +3,7 @@ import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
 import type { Category, Media, Product, Project, Setting } from '@/payload-types'
 import type { TexSpec } from './texture'
+import { slugify } from '@/collections/fields'
 
 export const payloadClient = cache(() => getPayload({ config }))
 
@@ -14,7 +15,10 @@ export type ProductView = {
   badges: string[]; img: string | null; images: string[]; tex: TexSpec | null; featured: boolean
   description: string; specs: { label: string; value: string }[]; documents: { title: string; url: string | null }[]
 }
-export type ProjectView = { id: number; slug: string; name: string; type: string; year: number | null; area: string; materials: string; img: string | null; tex: TexSpec | null }
+export type ProjectView = {
+  id: number; slug: string; name: string; type: string; year: number | null; area: string; materials: string; img: string | null; tex: TexSpec | null
+  location: string; description: string; gallery: string[]; productIds: number[]
+}
 
 const mediaUrl = (m: unknown, size: 'card' | 'large' | 'thumb' = 'card'): string | null => {
   if (!m || typeof m !== 'object') return null
@@ -39,7 +43,9 @@ export const toProduct = (p: Product): ProductView => {
 }
 export const toProject = (p: Project): ProjectView => ({
   id: p.id, slug: p.slug, name: p.name, type: p.type || '', year: p.year || null, area: p.area || '', materials: p.materials || '',
-  img: mediaUrl(p.cover), tex: (p.texture as TexSpec) || null,
+  img: mediaUrl(p.cover), tex: (p.texture as TexSpec) || null, location: p.location || '', description: p.description || '',
+  gallery: (p.gallery || []).map((m) => mediaUrl(m, 'large')).filter(Boolean) as string[],
+  productIds: (p.products || []).map((x) => (typeof x === 'object' ? x.id : x)),
 })
 
 export const getSettings = cache(async (): Promise<Setting> => (await payloadClient()).findGlobal({ slug: 'settings', depth: 0 }))
@@ -61,6 +67,24 @@ export const getProduct = cache(async (slug: string) => {
     collection: 'products', where: { slug: { equals: slug }, published: { equals: true } }, limit: 1, depth: 1,
   })
   return docs[0] ? toProduct(docs[0]) : null
+})
+
+/** Điều kiện tìm kiếm không dấu: mọi từ phải xuất hiện trong searchText */
+export function searchWhere(q: string): Where | null {
+  const words = slugify(q).split('-').filter(Boolean).slice(0, 6)
+  return words.length ? { and: words.map((w) => ({ searchText: { like: w } })) } : null
+}
+export async function searchProducts(q: string, limit = 12) {
+  const w = searchWhere(q)
+  return w ? getProducts(w, limit) : []
+}
+export async function getProductsByIds(ids: number[]) {
+  return ids.length ? getProducts({ id: { in: ids.slice(0, 100) } }, 100) : []
+}
+
+export const getProject = cache(async (slug: string) => {
+  const { docs } = await (await payloadClient()).find({ collection: 'projects', where: { slug: { equals: slug } }, limit: 1, depth: 1 })
+  return docs[0] ? toProject(docs[0]) : null
 })
 
 export const getProjects = cache(async (limit = 50) => {

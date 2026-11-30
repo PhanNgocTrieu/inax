@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { adminOnly, staff } from './access'
+import { adminOnly, ROLE_OPTIONS, staff } from './access'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -11,11 +11,7 @@ export const Users: CollectionConfig = {
     { name: 'name', label: 'Họ tên', type: 'text' },
     {
       name: 'role', label: 'Vai trò', type: 'select', required: true, defaultValue: 'sales',
-      options: [
-        { label: 'Quản trị', value: 'admin' },
-        { label: 'Bán hàng', value: 'sales' },
-        { label: 'Biên tập nội dung', value: 'editor' },
-      ],
+      options: ROLE_OPTIONS,
       access: { update: ({ req }) => req.user?.role === 'admin' },
     },
   ],

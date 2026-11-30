@@ -54,6 +54,11 @@ export async function seed(payload: Payload) {
   }
   log(`${data.products.length} sản phẩm`)
 
+  // Bù chuỗi tìm kiếm không dấu cho sản phẩm tạo trước khi có field searchText
+  const { docs: missing } = await payload.find({ collection: 'products', where: { searchText: { exists: false } }, limit: 1000, depth: 0, overrideAccess: true })
+  for (const p of missing) await payload.update({ collection: 'products', id: p.id, data: {}, overrideAccess: true })
+  if (missing.length) log(`cập nhật tìm kiếm cho ${missing.length} sản phẩm`)
+
   for (const pr of data.projects) {
     await upsert(payload, 'projects', 'slug', pr.id, { name: pr.name, slug: pr.id, type: pr.type, year: pr.year, area: pr.area, materials: pr.materials, location: 'Đà Nẵng', texture: pr.tex })
   }

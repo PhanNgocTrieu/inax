@@ -1,12 +1,12 @@
 import type { CollectionConfig } from 'payload'
-import { staff } from './access'
+import { hasRole } from './access'
 
 export const Requests: CollectionConfig = {
   slug: 'requests',
   labels: { singular: 'Yêu cầu khách hàng', plural: 'Báo giá & Liên hệ' },
   admin: { useAsTitle: 'name', group: 'Bán hàng', defaultColumns: ['type', 'name', 'phone', 'products', 'status', 'createdAt'] },
   // Website tạo qua API /api/shop/request (overrideAccess); nhân viên xem & xử lý
-  access: { read: staff, create: staff, update: staff, delete: staff },
+  access: { read: hasRole('sales'), create: hasRole('sales'), update: hasRole('sales'), delete: hasRole() },
   defaultSort: '-createdAt',
   fields: [
     { name: 'type', label: 'Loại', type: 'select', required: true, options: [
@@ -19,6 +19,8 @@ export const Requests: CollectionConfig = {
       { label: 'Thành công', value: 'won' }, { label: 'Không thành', value: 'lost' },
     ] },
     { name: 'assignee', label: 'Phụ trách', type: 'relationship', relationTo: 'users', admin: { position: 'sidebar' } },
+    { name: 'customer', label: 'Khách hàng', type: 'relationship', relationTo: 'customers', admin: { position: 'sidebar' } },
+    { name: 'quotes', label: 'Báo giá đã lập', type: 'join', collection: 'quotes', on: 'request' },
     { type: 'row', fields: [
       { name: 'name', label: 'Họ tên', type: 'text' },
       { name: 'phone', label: 'Điện thoại', type: 'text' },
@@ -30,6 +32,7 @@ export const Requests: CollectionConfig = {
       { name: 'topic', label: 'Chủ đề', type: 'text' },
     ] },
     { name: 'products', label: 'Sản phẩm quan tâm', type: 'text' },
+    { name: 'productRefs', label: 'Sản phẩm (liên kết)', type: 'relationship', relationTo: 'products', hasMany: true },
     { type: 'row', fields: [
       { name: 'area', label: 'Diện tích (m²)', type: 'number' },
       { name: 'timeline', label: 'Thời gian thi công', type: 'text' },
@@ -37,6 +40,7 @@ export const Requests: CollectionConfig = {
     ] },
     { name: 'address', label: 'Địa chỉ', type: 'text' },
     { name: 'note', label: 'Nội dung', type: 'textarea' },
+    { name: 'source', label: 'Trang gửi', type: 'text', admin: { readOnly: true } },
     { name: 'internalNote', label: 'Ghi chú nội bộ', type: 'textarea' },
   ],
 }

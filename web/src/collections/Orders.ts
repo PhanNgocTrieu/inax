@@ -1,5 +1,7 @@
-import type { CollectionConfig } from 'payload'
-import { adminOnly, staff } from './access'
+import { APIError, type CollectionConfig } from 'payload'
+import { canTransition, type OrderStatus } from '@/lib/pricing'
+import { applyOrderEffects } from '@/lib/orderEffects'
+import { adminOnly, fieldHasRole, hasRole } from './access'
 
 export const ORDER_STATUS = [
   { label: 'Chờ thanh toán', value: 'pending_payment' },
@@ -35,12 +37,13 @@ export const Orders: CollectionConfig = {
     defaultColumns: ['code', 'customerName', 'total', 'paymentMethod', 'status', 'createdAt'],
     listSearchableFields: ['code', 'customerName', 'customerPhone'],
   },
-  // Đơn chỉ được tạo qua API thanh toán của website (overrideAccess) hoặc bởi nhân viên
-  access: { read: staff, create: staff, update: staff, delete: adminOnly },
+  // Đơn chỉ được tạo qua API thanh toán của website (overrideAccess) hoặc bởi bán hàng
+  access: { read: hasRole('sales', 'warehouse'), create: hasRole('sales'), update: hasRole('sales', 'warehouse'), delete: adminOnly },
   defaultSort: '-createdAt',
   fields: [
     { name: 'code', label: 'Mã đơn', type: 'text', required: true, unique: true, index: true, admin: { readOnly: true } },
-    { name: 'status', label: 'Trạng thái', type: 'select', required: true, defaultValue: 'pending_payment', options: ORDER_STATUS, admin: { position: 'sidebar' } },
+    { name: 'status', label: 'Trạng thái', type: 'select', required: true, defaultValue: 'pending_payment', options: ORDER_STATUS, index: true,
+      admin: { position: 'sidebar', description: 'Chỉ chuyển được theo quy trình: chờ thanh toán → đã thanh toán/cọc → chuẩn bị → giao → hoàn tất' } },
     { name: 'paymentMethod', label: 'Thanh toán', type: 'select', options: PAY_METHODS, admin: { position: 'sidebar' } },
     { name: 'shippingMethod', label: 'Giao hàng', type: 'select', options: SHIP_METHODS, admin: { position: 'sidebar' } },
     {
@@ -96,21 +99,37 @@ export const Orders: CollectionConfig = {
       { name: 'total', label: 'Tổng cộng', type: 'number', required: true },
       { name: 'amountDue', label: 'Số tiền cần thanh toán online', type: 'number', admin: { description: 'Bằng tổng tiền, hoặc tiền cọc nếu chọn đặt cọc' } },
     ] },
+    { name: 'transactions', label: 'Lịch sử giao dịch', type: 'join', collection: 'payments', on: 'order', admin: { defaultColumns: ['provider', 'amount', 'status', 'transactionId', 'createdAt'] } },
     {
-      name: 'payments', label: 'Lịch sử giao dịch', type: 'array', admin: { readOnly: true },
-      fields: [
-        { type: 'row', fields: [
-          { name: 'provider', label: 'Cổng', type: 'text' },
-          { name: 'amount', label: 'Số tiền', type: 'number' },
-          { name: 'status', label: 'Kết quả', type: 'text' },
-          { name: 'transactionId', label: 'Mã giao dịch', type: 'text' },
-        ] },
-        { name: 'at', label: 'Thời gian', type: 'date', admin: { date: { pickerAppearance: 'dayAndTime' } } },
-        { name: 'raw', label: 'Dữ liệu gốc', type: 'json' },
-      ],
+      name: 'statusHistory', label: 'Lịch sử trạng thái', type: 'array', admin: { readOnly: true, initCollapsed: true },
+      fields: [{ type: 'row', fields: [
+        { name: 'from', label: 'Từ', type: 'text' }, { name: 'to', label: 'Sang', type: 'text' },
+        { name: 'by', label: 'Bởi', type: 'text' }, { name: 'at', label: 'Lúc', type: 'date', admin: { date: { pickerAppearance: 'dayAndTime' } } },
+      ] }],
     },
-    { name: 'paidAmount', label: 'Đã thanh toán', type: 'number', defaultValue: 0, admin: { position: 'sidebar', readOnly: true } },
+    { name: 'paidAmount', label: 'Đã thanh toán', type: 'number', defaultValue: 0, admin: { position: 'sidebar', readOnly: true },
+      access: { update: fieldHasRole() } },
     { name: 'accessToken', type: 'text', admin: { hidden: true } },
+    { name: 'stockCommitted', type: 'checkbox', defaultValue: false, admin: { hidden: true } },
+    { name: 'couponCounted', type: 'checkbox', defaultValue: false, admin: { hidden: true } },
+    { name: 'customer', label: 'Khách hàng', type: 'relationship', relationTo: 'customers', admin: { position: 'sidebar' } },
+    { name: 'quote', label: 'Từ báo giá', type: 'relationship', relationTo: 'quotes', admin: { position: 'sidebar', readOnly: true } },
     { name: 'internalNote', label: 'Ghi chú nội bộ', type: 'textarea', admin: { position: 'sidebar' } },
   ],
+  hooks: {
+    beforeChange: [({ data, originalDoc, operation, req, context }) => {
+      if (operation !== 'update' || !originalDoc || !data.status || data.status === originalDoc.status) return data
+      const from = originalDoc.status as OrderStatus, to = data.status as OrderStatus
+      if (!context.skipTransitionCheck && !canTransition(from, to)) {
+        const label = (v: string) => ORDER_STATUS.find((s) => s.value === v)?.label || v
+        throw new APIError(`Không thể chuyển đơn từ "${label(from)}" sang "${label(to)}"`, 400, null, true)
+      }
+      const by = req.user ? String(req.user.email || req.user.id) : String(context.actor || 'hệ thống')
+      return { ...data, statusHistory: [...(originalDoc.statusHistory || []), { from, to, by, at: new Date().toISOString() }] }
+    }],
+    afterChange: [async ({ doc, req, context }) => {
+      if (context.skipEffects) return doc
+      return applyOrderEffects(req.payload, doc, req)
+    }],
+  },
 }

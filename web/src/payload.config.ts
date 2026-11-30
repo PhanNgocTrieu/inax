@@ -15,6 +15,10 @@ import { Projects } from './collections/Projects'
 import { Orders } from './collections/Orders'
 import { Requests } from './collections/Requests'
 import { Coupons } from './collections/Coupons'
+import { Customers } from './collections/Customers'
+import { InventoryMovements } from './collections/InventoryMovements'
+import { Payments } from './collections/Payments'
+import { Quotes } from './collections/Quotes'
 import { Settings } from './globals/Settings'
 import { migrations } from './migrations'
 import { seed } from './seed/seed'
@@ -30,7 +34,7 @@ export default buildConfig({
     meta: { titleSuffix: ' – GreenHabitat Admin' },
   },
   i18n: { supportedLanguages: { vi, en }, fallbackLanguage: 'vi' },
-  collections: [Orders, Requests, Coupons, Products, Categories, Projects, Media, Users],
+  collections: [Orders, Quotes, Requests, Customers, Payments, Coupons, Products, Categories, InventoryMovements, Projects, Media, Users],
   globals: [Settings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

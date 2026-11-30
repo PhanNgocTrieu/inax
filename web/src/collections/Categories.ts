@@ -1,12 +1,12 @@
 import type { CollectionConfig } from 'payload'
-import { anyone, staff } from './access'
+import { anyone, hasRole } from './access'
 import { slugField, textureField } from './fields'
 
 export const Categories: CollectionConfig = {
   slug: 'categories',
   labels: { singular: 'Danh mục', plural: 'Danh mục' },
   admin: { useAsTitle: 'name', group: 'Sản phẩm', defaultColumns: ['name', 'slug', 'order'] },
-  access: { read: anyone, create: staff, update: staff, delete: staff },
+  access: { read: anyone, create: hasRole('editor'), update: hasRole('editor'), delete: hasRole('editor') },
   defaultSort: 'order',
   fields: [
     { name: 'name', label: 'Tên danh mục', type: 'text', required: true },

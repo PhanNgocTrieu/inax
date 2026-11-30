@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { safeEqual } from './sig'
 
 /** Ví MoMo – One-time payment (captureWallet) – https://developers.momo.vn */
 const cfg = () => ({
@@ -31,5 +32,5 @@ export function momoVerify(d: Record<string, string | number>) {
   const raw = `accessKey=${c.accessKey}&amount=${d.amount}&extraData=${d.extraData}&message=${d.message}&orderId=${d.orderId}&orderInfo=${d.orderInfo}&orderType=${d.orderType}&partnerCode=${d.partnerCode}&payType=${d.payType}&requestId=${d.requestId}&responseTime=${d.responseTime}&resultCode=${d.resultCode}&transId=${d.transId}`
   let code = String(d.orderId || '').split('-')[0]
   try { code = JSON.parse(Buffer.from(String(d.extraData), 'base64').toString()).code || code } catch { /* ignore */ }
-  return { valid: hmac(raw) === d.signature, code, amount: Number(d.amount), success: Number(d.resultCode) === 0, transactionId: String(d.transId) }
+  return { valid: Boolean(c.secretKey) && safeEqual(hmac(raw), String(d.signature || '')), code, amount: Number(d.amount), success: Number(d.resultCode) === 0, transactionId: String(d.transId) }
 }

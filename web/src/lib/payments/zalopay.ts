@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { safeEqual } from './sig'
 
 /** ZaloPay – https://docs.zalopay.vn/v2/general/overview.html */
 const cfg = () => ({
@@ -27,8 +28,9 @@ export async function zalopayCreate(o: { code: string; amount: number; info: str
 
 /** Callback ZaloPay: { data, mac } – mac = HMAC(key2, data) */
 export function zalopayVerify(body: { data: string; mac: string }) {
-  const valid = mac(cfg().key2, body.data) === body.mac
-  const data = JSON.parse(body.data || '{}')
+  const valid = Boolean(cfg().key2) && safeEqual(mac(cfg().key2, String(body.data || '')), String(body.mac || ''))
+  let data: Record<string, unknown> = {}
+  try { data = JSON.parse(body.data || '{}') } catch { return { valid: false, code: '', amount: 0, success: false, transactionId: '' } }
   const code = String(data.app_trans_id || '').split('_')[1]
   return { valid, code, amount: Number(data.amount), success: true, transactionId: String(data.zp_trans_id) }
 }

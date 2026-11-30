@@ -68,10 +68,14 @@ export interface Config {
   blocks: {};
   collections: {
     orders: Order;
+    quotes: Quote;
     requests: Request;
+    customers: Customer;
+    payments: Payment;
     coupons: Coupon;
     products: Product;
     categories: Category;
+    'inventory-movements': InventoryMovement;
     projects: Project;
     media: Media;
     users: User;
@@ -80,13 +84,29 @@ export interface Config {
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    orders: {
+      transactions: 'payments';
+    };
+    requests: {
+      quotes: 'quotes';
+    };
+    customers: {
+      orders: 'orders';
+      requests: 'requests';
+      quotes: 'quotes';
+    };
+  };
   collectionsSelect: {
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    quotes: QuotesSelect<false> | QuotesSelect<true>;
     requests: RequestsSelect<false> | RequestsSelect<true>;
+    customers: CustomersSelect<false> | CustomersSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
     coupons: CouponsSelect<false> | CouponsSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    'inventory-movements': InventoryMovementsSelect<false> | InventoryMovementsSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -140,6 +160,9 @@ export interface UserAuthOperations {
 export interface Order {
   id: number;
   code: string;
+  /**
+   * Chỉ chuyển được theo quy trình: chờ thanh toán → đã thanh toán/cọc → chuẩn bị → giao → hoàn tất
+   */
   status:
     | 'pending_payment'
     | 'deposit_paid'
@@ -185,27 +208,26 @@ export interface Order {
    * Bằng tổng tiền, hoặc tiền cọc nếu chọn đặt cọc
    */
   amountDue?: number | null;
-  payments?:
+  transactions?: {
+    docs?: (number | Payment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  statusHistory?:
     | {
-        provider?: string | null;
-        amount?: number | null;
-        status?: string | null;
-        transactionId?: string | null;
+        from?: string | null;
+        to?: string | null;
+        by?: string | null;
         at?: string | null;
-        raw?:
-          | {
-              [k: string]: unknown;
-            }
-          | unknown[]
-          | string
-          | number
-          | boolean
-          | null;
         id?: string | null;
       }[]
     | null;
   paidAmount?: number | null;
   accessToken?: string | null;
+  stockCommitted?: boolean | null;
+  couponCounted?: boolean | null;
+  customer?: (number | null) | Customer;
+  quote?: (number | null) | Quote;
   internalNote?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -230,6 +252,9 @@ export interface Product {
    * Dùng cho máy tính diện tích – để trống nếu không bán theo hộp
    */
   boxM2?: number | null;
+  /**
+   * Tự trừ khi đơn được thanh toán/xác nhận; nhập hàng qua "Lịch sử kho"
+   */
   stock?: number | null;
   sizes?: string[] | null;
   finishes?: string[] | null;
@@ -268,6 +293,7 @@ export interface Product {
     | number
     | boolean
     | null;
+  searchText?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -347,6 +373,65 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  order: number | Order;
+  orderCode: string;
+  provider: string;
+  amount: number;
+  status: 'success' | 'failed' | 'refunded';
+  transactionId: string;
+  dedupeKey: string;
+  raw?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers".
+ */
+export interface Customer {
+  id: number;
+  name: string;
+  phone: string;
+  email?: string | null;
+  type?: ('retail' | 'contractor' | 'architect' | 'dealer') | null;
+  company?: string | null;
+  taxCode?: string | null;
+  address?: string | null;
+  note?: string | null;
+  orderCount?: number | null;
+  totalSpent?: number | null;
+  orders?: {
+    docs?: (number | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  requests?: {
+    docs?: (number | Request)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  quotes?: {
+    docs?: (number | Quote)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "requests".
  */
 export interface Request {
@@ -354,6 +439,12 @@ export interface Request {
   type: 'quote' | 'sample' | 'visit' | 'contact' | 'newsletter';
   status?: ('new' | 'contacted' | 'quoted' | 'won' | 'lost') | null;
   assignee?: (number | null) | User;
+  customer?: (number | null) | Customer;
+  quotes?: {
+    docs?: (number | Quote)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   name?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -361,11 +452,13 @@ export interface Request {
   projectType?: string | null;
   topic?: string | null;
   products?: string | null;
+  productRefs?: (number | Product)[] | null;
   area?: number | null;
   timeline?: string | null;
   visitDate?: string | null;
   address?: string | null;
   note?: string | null;
+  source?: string | null;
   internalNote?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -377,7 +470,7 @@ export interface Request {
 export interface User {
   id: number;
   name?: string | null;
-  role: 'admin' | 'sales' | 'editor';
+  role: 'admin' | 'sales' | 'warehouse' | 'editor';
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -399,6 +492,51 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Lưu báo giá ở trạng thái "Đã gửi khách" rồi gửi đường link trong mục "Link gửi khách" qua Zalo/email.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quotes".
+ */
+export interface Quote {
+  id: number;
+  code?: string | null;
+  status: 'draft' | 'sent' | 'accepted' | 'expired' | 'converted';
+  validUntil?: string | null;
+  link?: string | null;
+  request?: (number | null) | Request;
+  customer?: (number | null) | Customer;
+  order?: (number | null) | Order;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string | null;
+  projectName?: string | null;
+  items: {
+    product: number | Product;
+    size?: string | null;
+    finish?: string | null;
+    qty: number;
+    /**
+     * Để trống = giá niêm yết trừ chiết khấu chung
+     */
+    customPrice?: number | null;
+    unitPrice?: number | null;
+    lineTotal?: number | null;
+    name?: string | null;
+    unit?: string | null;
+    id?: string | null;
+  }[];
+  discountPercent?: number | null;
+  shippingFee?: number | null;
+  depositPercent?: number | null;
+  subtotal?: number | null;
+  total?: number | null;
+  terms?: string | null;
+  internalNote?: string | null;
+  accessToken?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "coupons".
  */
@@ -411,8 +549,24 @@ export interface Coupon {
   minSubtotal?: number | null;
   usageLimit?: number | null;
   usedCount?: number | null;
+  startsAt?: string | null;
   expiresAt?: string | null;
   active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inventory-movements".
+ */
+export interface InventoryMovement {
+  id: number;
+  product: number | Product;
+  qty: number;
+  reason: 'sale' | 'release' | 'purchase' | 'adjust' | 'return';
+  orderCode?: string | null;
+  note?: string | null;
+  by?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -480,8 +634,20 @@ export interface PayloadLockedDocument {
         value: number | Order;
       } | null)
     | ({
+        relationTo: 'quotes';
+        value: number | Quote;
+      } | null)
+    | ({
         relationTo: 'requests';
         value: number | Request;
+      } | null)
+    | ({
+        relationTo: 'customers';
+        value: number | Customer;
+      } | null)
+    | ({
+        relationTo: 'payments';
+        value: number | Payment;
       } | null)
     | ({
         relationTo: 'coupons';
@@ -494,6 +660,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'categories';
         value: number | Category;
+      } | null)
+    | ({
+        relationTo: 'inventory-movements';
+        value: number | InventoryMovement;
       } | null)
     | ({
         relationTo: 'projects';
@@ -592,20 +762,64 @@ export interface OrdersSelect<T extends boolean = true> {
   shippingFee?: T;
   total?: T;
   amountDue?: T;
-  payments?:
+  transactions?: T;
+  statusHistory?:
     | T
     | {
-        provider?: T;
-        amount?: T;
-        status?: T;
-        transactionId?: T;
+        from?: T;
+        to?: T;
+        by?: T;
         at?: T;
-        raw?: T;
         id?: T;
       };
   paidAmount?: T;
   accessToken?: T;
+  stockCommitted?: T;
+  couponCounted?: T;
+  customer?: T;
+  quote?: T;
   internalNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quotes_select".
+ */
+export interface QuotesSelect<T extends boolean = true> {
+  code?: T;
+  status?: T;
+  validUntil?: T;
+  link?: T;
+  request?: T;
+  customer?: T;
+  order?: T;
+  customerName?: T;
+  customerPhone?: T;
+  customerEmail?: T;
+  projectName?: T;
+  items?:
+    | T
+    | {
+        product?: T;
+        size?: T;
+        finish?: T;
+        qty?: T;
+        customPrice?: T;
+        unitPrice?: T;
+        lineTotal?: T;
+        name?: T;
+        unit?: T;
+        id?: T;
+      };
+  discountPercent?: T;
+  shippingFee?: T;
+  depositPercent?: T;
+  subtotal?: T;
+  total?: T;
+  terms?: T;
+  internalNote?: T;
+  accessToken?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -617,6 +831,8 @@ export interface RequestsSelect<T extends boolean = true> {
   type?: T;
   status?: T;
   assignee?: T;
+  customer?: T;
+  quotes?: T;
   name?: T;
   phone?: T;
   email?: T;
@@ -624,12 +840,51 @@ export interface RequestsSelect<T extends boolean = true> {
   projectType?: T;
   topic?: T;
   products?: T;
+  productRefs?: T;
   area?: T;
   timeline?: T;
   visitDate?: T;
   address?: T;
   note?: T;
+  source?: T;
   internalNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers_select".
+ */
+export interface CustomersSelect<T extends boolean = true> {
+  name?: T;
+  phone?: T;
+  email?: T;
+  type?: T;
+  company?: T;
+  taxCode?: T;
+  address?: T;
+  note?: T;
+  orderCount?: T;
+  totalSpent?: T;
+  orders?: T;
+  requests?: T;
+  quotes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  order?: T;
+  orderCode?: T;
+  provider?: T;
+  amount?: T;
+  status?: T;
+  transactionId?: T;
+  dedupeKey?: T;
+  raw?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -645,6 +900,7 @@ export interface CouponsSelect<T extends boolean = true> {
   minSubtotal?: T;
   usageLimit?: T;
   usedCount?: T;
+  startsAt?: T;
   expiresAt?: T;
   active?: T;
   updatedAt?: T;
@@ -690,6 +946,7 @@ export interface ProductsSelect<T extends boolean = true> {
   published?: T;
   featured?: T;
   texture?: T;
+  searchText?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -704,6 +961,20 @@ export interface CategoriesSelect<T extends boolean = true> {
   image?: T;
   order?: T;
   texture?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inventory-movements_select".
+ */
+export interface InventoryMovementsSelect<T extends boolean = true> {
+  product?: T;
+  qty?: T;
+  reason?: T;
+  orderCode?: T;
+  note?: T;
+  by?: T;
   updatedAt?: T;
   createdAt?: T;
 }

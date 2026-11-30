@@ -2,16 +2,19 @@ import { recordPayment } from '@/lib/shop'
 import { vnpayVerify } from '@/lib/payments/vnpay'
 import { getP } from '../../_util'
 
-/** IPN: VNPAY gọi server-to-server – đây là nguồn xác nhận thanh toán chính thức */
+/** IPN: VNPAY gọi server-to-server – nguồn xác nhận thanh toán chính thức */
 export async function GET(req: Request) {
   const v = vnpayVerify(new URL(req.url).searchParams)
   if (!v.valid) return Response.json({ RspCode: '97', Message: 'Invalid signature' })
   const payload = await getP()
-  const { docs } = await payload.find({ collection: 'orders', where: { code: { equals: v.code } }, limit: 1, overrideAccess: true })
+  const { docs } = await payload.find({ collection: 'orders', where: { code: { equals: v.code } }, limit: 1, overrideAccess: true, depth: 0 })
   const o = docs[0]
   if (!o) return Response.json({ RspCode: '01', Message: 'Order not found' })
-  if (v.amount !== (o.amountDue || o.total)) return Response.json({ RspCode: '04', Message: 'Invalid amount' })
-  const r = await recordPayment(payload, v.code, { provider: 'vnpay', amount: v.amount, success: v.success, transactionId: v.transactionId, raw: v.raw })
+  const expected = o.amountDue || o.total
+  if (v.amount !== expected) return Response.json({ RspCode: '04', Message: 'Invalid amount' })
+  if (['paid', 'deposit_paid', 'processing', 'shipping', 'completed'].includes(o.status) && (o.paidAmount || 0) >= expected)
+    return Response.json({ RspCode: '02', Message: 'Order already confirmed' })
+  const r = await recordPayment(payload, v.code, { provider: 'vnpay', amount: v.amount, success: v.success, transactionId: v.transactionId, raw: v.raw, expectedAmount: expected })
   if (r.status === 'duplicate') return Response.json({ RspCode: '02', Message: 'Order already confirmed' })
   return Response.json({ RspCode: '00', Message: 'Confirm Success' })
 }

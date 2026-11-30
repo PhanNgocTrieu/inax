@@ -1,11 +1,11 @@
 import type { CollectionConfig } from 'payload'
-import { staff } from './access'
+import { hasRole } from './access'
 
 export const Coupons: CollectionConfig = {
   slug: 'coupons',
   labels: { singular: 'Mã giảm giá', plural: 'Mã giảm giá' },
   admin: { useAsTitle: 'code', group: 'Bán hàng', defaultColumns: ['code', 'type', 'value', 'active', 'usedCount'] },
-  access: { read: staff, create: staff, update: staff, delete: staff },
+  access: { read: hasRole('sales'), create: hasRole(), update: hasRole(), delete: hasRole() },
   fields: [
     { name: 'code', label: 'Mã', type: 'text', required: true, unique: true, hooks: { beforeValidate: [({ value }) => (value ? String(value).trim().toUpperCase() : value)] } },
     {
@@ -22,7 +22,10 @@ export const Coupons: CollectionConfig = {
         { name: 'usedCount', label: 'Đã dùng', type: 'number', defaultValue: 0, admin: { readOnly: true } },
       ],
     },
-    { name: 'expiresAt', label: 'Hết hạn', type: 'date' },
+    { type: 'row', fields: [
+      { name: 'startsAt', label: 'Bắt đầu', type: 'date' },
+      { name: 'expiresAt', label: 'Hết hạn', type: 'date' },
+    ] },
     { name: 'active', label: 'Đang kích hoạt', type: 'checkbox', defaultValue: true },
   ],
 }

@@ -1,11 +1,11 @@
 import type { CollectionConfig } from 'payload'
-import { anyone, staff } from './access'
+import { anyone, hasRole } from './access'
 
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Ảnh / Tài liệu', plural: 'Thư viện' },
   admin: { group: 'Nội dung' },
-  access: { read: anyone, create: staff, update: staff, delete: staff },
+  access: { read: anyone, create: hasRole('editor', 'sales'), update: hasRole('editor'), delete: hasRole('editor') },
   fields: [{ name: 'alt', label: 'Mô tả ảnh (SEO)', type: 'text' }],
   upload: {
     // Production: trỏ MEDIA_DIR vào ổ lưu trữ bền (volume), vd /data/media

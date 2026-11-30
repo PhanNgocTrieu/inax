@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
-import { anyone, staff } from './access'
-import { COLOR_OPTIONS, ROOM_OPTIONS, slugField, textureField } from './fields'
+import { fieldHasRole, hasRole } from './access'
+import { COLOR_OPTIONS, ROOM_OPTIONS, slugField, slugify, textureField } from './fields'
 
 export const Products: CollectionConfig = {
   slug: 'products',
@@ -12,7 +12,7 @@ export const Products: CollectionConfig = {
   },
   access: {
     read: ({ req }) => (req.user ? true : { published: { equals: true } }),
-    create: staff, update: staff, delete: staff,
+    create: hasRole('editor'), update: hasRole('editor', 'warehouse'), delete: hasRole(),
   },
   fields: [
     {
@@ -43,7 +43,7 @@ export const Products: CollectionConfig = {
           fields: [
             {
               type: 'row', fields: [
-                { name: 'price', label: 'Giá bán (đã gồm VAT)', type: 'number', required: true, min: 0 },
+                { name: 'price', label: 'Giá bán (đã gồm VAT)', type: 'number', required: true, min: 0, access: { update: fieldHasRole('editor') } },
                 { name: 'oldPrice', label: 'Giá gốc (nếu đang giảm)', type: 'number', min: 0 },
               ],
             },
@@ -54,7 +54,7 @@ export const Products: CollectionConfig = {
                   options: ['m²', 'cái', 'bộ', 'm', 'thùng', 'hộp'].map((v) => ({ label: v, value: v })),
                 },
                 { name: 'boxM2', label: 'Quy cách (m²/hộp)', type: 'number', admin: { description: 'Dùng cho máy tính diện tích – để trống nếu không bán theo hộp' } },
-                { name: 'stock', label: 'Tồn kho', type: 'number', defaultValue: 0 },
+                { name: 'stock', label: 'Tồn kho', type: 'number', defaultValue: 0, admin: { description: 'Tự trừ khi đơn được thanh toán/xác nhận; nhập hàng qua "Lịch sử kho"' } },
               ],
             },
             { name: 'sizes', label: 'Kích thước', type: 'text', hasMany: true },
@@ -89,5 +89,17 @@ export const Products: CollectionConfig = {
     { name: 'published', label: 'Hiển thị trên website', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar' } },
     { name: 'featured', label: 'Sản phẩm nổi bật', type: 'checkbox', admin: { position: 'sidebar' } },
     textureField,
+    { name: 'searchText', type: 'text', index: true, admin: { hidden: true } },
   ],
+  hooks: {
+    // Chuỗi tìm kiếm không dấu: tên, SKU, thương hiệu, xuất xứ, bề mặt, danh mục
+    beforeChange: [async ({ data, originalDoc, req, context }) => {
+      if (context.skipSearch) return data
+      const d = { ...originalDoc, ...data }
+      const catId = typeof d.category === 'object' ? d.category?.id : d.category
+      const cat = catId ? await req.payload.findByID({ collection: 'categories', id: catId, depth: 0, req }).catch(() => null) : null
+      data.searchText = slugify([d.name, d.sku, d.brand, d.origin, ...(d.finishes || []), cat?.name].filter(Boolean).join(' ')).replace(/-/g, ' ')
+      return data
+    }],
+  },
 }
