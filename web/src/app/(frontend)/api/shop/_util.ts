@@ -1,11 +1,11 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { clientIp } from '@/lib/shop'
+import { clientIp, mockAllowed } from '@/lib/shop'
+export { mockAllowed }
 import { LIMITS, rateLimit, tooMany } from '@/lib/rateLimit'
 
 export const getP = () => getPayload({ config })
 export const json = (data: unknown, status = 200) => Response.json(data, { status })
-export const mockAllowed = () => process.env.PAYMENT_MOCK === '1' || process.env.NODE_ENV !== 'production'
 export const orderUrl = (base: string, code: string, token?: string | null) => `${base}/dat-hang/${code}${token ? `?t=${token}` : ''}`
 export const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 

@@ -6,7 +6,20 @@ import {
   type OrderStatus, type PayMethod, type ShipMethod,
 } from './pricing'
 
+import { vnpayEnabled } from './payments/vnpay'
+import { momoEnabled } from './payments/momo'
+import { zalopayEnabled } from './payments/zalopay'
 export { ONLINE_GATEWAYS, shippingFee, type PayMethod, type ShipMethod } from './pricing'
+
+/** Cổng mô phỏng chỉ bật ở dev, hoặc bản demo với PAYMENT_MOCK=1 */
+export const mockAllowed = () => process.env.PAYMENT_MOCK === '1' || process.env.NODE_ENV !== 'production'
+/** Phương thức có dùng được ngay không (cổng online cần khóa API, hoặc cổng mô phỏng) */
+export function payMethodAvailable(pay: string) {
+  if (pay === 'vnpay' || pay === 'card') return vnpayEnabled() || mockAllowed()
+  if (pay === 'momo') return momoEnabled() || mockAllowed()
+  if (pay === 'zalopay') return zalopayEnabled() || mockAllowed()
+  return true
+}
 export type CartLine = { id: number | string; size?: string; finish?: string; qty: number }
 
 export async function getSettings(payload: Payload): Promise<Setting> {
@@ -55,7 +68,7 @@ export async function priceCart(
   const total = subtotal - discount + fee
   const amountDue = opts.pay === 'deposit' ? depositAmount(total, settings.depositPercent) : total
   if (opts.pay === 'cod' && total > (settings.codLimit ?? 20000000)) errors.push(`COD chỉ áp dụng cho đơn dưới ${fmtVnd(settings.codLimit ?? 20000000)}`)
-  if (opts.pay && !(settings.enabledPayments || []).includes(opts.pay)) errors.push('Phương thức thanh toán chưa được hỗ trợ')
+  if (opts.pay && (!(settings.enabledPayments || []).includes(opts.pay) || !payMethodAvailable(opts.pay))) errors.push('Phương thức thanh toán chưa được hỗ trợ, vui lòng chọn phương thức khác')
 
   return { settings, items, subtotal, discount, couponCode, couponError, shippingFee: fee, total, amountDue, errors }
 }

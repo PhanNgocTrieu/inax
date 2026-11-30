@@ -4,6 +4,7 @@ import config from '@payload-config'
 import type { Category, Media, Product, Project, Setting } from '@/payload-types'
 import type { TexSpec } from './texture'
 import { slugify } from '@/collections/fields'
+import { payMethodAvailable } from './shop'
 
 export const payloadClient = cache(() => getPayload({ config }))
 
@@ -168,5 +169,7 @@ export type PublicSettings = Pick<Setting, 'legalName' | 'taxCode' | 'address' |
 export const publicSettings = (s: Setting): PublicSettings => ({
   legalName: s.legalName, taxCode: s.taxCode, address: s.address, hotline: s.hotline, zalo: s.zalo, email: s.email, hours: s.hours,
   mapEmbed: s.mapEmbed, mapLink: s.mapLink, brands: s.brands, freeShipThreshold: s.freeShipThreshold, innerCityFee: s.innerCityFee,
-  provinceFee: s.provinceFee, codLimit: s.codLimit, depositPercent: s.depositPercent, enabledPayments: s.enabledPayments,
+  provinceFee: s.provinceFee, codLimit: s.codLimit, depositPercent: s.depositPercent,
+  // Ẩn cổng online chưa cấu hình khóa (trừ khi đang bật cổng mô phỏng)
+  enabledPayments: (s.enabledPayments || []).filter((m) => payMethodAvailable(m)),
 })
