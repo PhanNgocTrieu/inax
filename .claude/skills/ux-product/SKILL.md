@@ -23,7 +23,7 @@ GreenHabitat **không phải sàn TMĐT giá rẻ**. Đây là một **showroom 
 | **KTS Minh – kiến trúc sư** | Bảng vật liệu, thông số, CAD/texture, mẫu thật cho khách | Bộ lọc theo bề mặt/màu, tài liệu tải về, 3D/texture PBR |
 
 ## 3. Design system (đã duyệt – giữ nguyên)
-- **Màu** (`web/src/app/(frontend)/globals.css :root`): nền giấy `--bg #f6f3ee` · thương hiệu `--green #1d3a30` / `--green-2 #2c5446` · nhấn đất nung `--clay #a8714a` · cát `--sand #ece6dc` · chữ `--ink #18201c` · `--ok #2f7a55` · `--danger #b4402e`.
+- **Màu** (`src/styles/ :root`): nền giấy `--bg #f6f3ee` · thương hiệu `--green #1d3a30` / `--green-2 #2c5446` · nhấn đất nung `--clay #a8714a` · cát `--sand #ece6dc` · chữ `--ink #18201c` · `--ok #2f7a55` · `--danger #b4402e`.
 - **Chữ:** Fraunces (`.display`, tiêu đề, nghiêng `em.accent`) + Be Vietnam Pro (UI). Có subset tiếng Việt.
 - **Bo góc** `--r-sm 4 / --r 8 / --r-lg 14`; bóng `--shadow`, `--shadow-lg`; `--ease cubic-bezier(.2,.7,.2,1)`.
 - **Breakpoint:** 1180 · 1024 · 720px. Có `prefers-reduced-motion`.

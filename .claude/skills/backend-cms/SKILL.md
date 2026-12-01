@@ -5,9 +5,9 @@ description: Làm việc với Payload CMS 3 của GreenHabitat – collections,
 
 # Backend & CMS – Payload 3
 
-## Cấu hình (`web/src/payload.config.ts`)
+## Cấu hình (`src/payload.config.ts`)
 - Admin user = `users`; i18n `vi` (mặc định) + `en`; editor Lexical; `sharp`.
-- DB: `sqliteAdapter({ client: { url: DATABASE_URL }, prodMigrations: migrations })` → dev tự push schema, production chạy `src/migrations` khi khởi động.
+- DB: `sqliteAdapter({ client: { url: DATABASE_URL }, prodMigrations: migrations })` → dev tự push schema, production chạy `src/payload/migrations` khi khởi động.
 - `onInit`: nếu `SEED_ON_INIT=1` và chưa có danh mục → `seed(payload)`.
 - `email`: `nodemailerAdapter` khi có `SMTP_HOST` (không có ⇒ Payload ghi email ra log). `admin.components.beforeDashboard`: dashboard bán hàng.
 - Thứ tự `collections` = thứ tự hiển thị trong admin. Nhóm admin: **Bán hàng** (Orders, Quotes, Requests, Customers, Payments, Coupons) · **Sản phẩm** (Products, Categories, InventoryMovements) · **Nội dung** (Projects, Media) · **Hệ thống** (Users, Settings).
@@ -29,7 +29,7 @@ description: Làm việc với Payload CMS 3 của GreenHabitat – collections,
 | `users` | Nhân viên, `role`: admin / sales / warehouse / editor. |
 | Global `settings` | Công ty, phí ship, COD, % cọc, `enabledPayments`, tài khoản VietQR. |
 
-Helpers: `collections/access.ts` (`anyone`, `staff`, `adminOnly`, `hasRole(...)`, `fieldHasRole(...)`, `ROLE_OPTIONS`), `collections/fields.ts` (`slugField()`, `slugify`, `textureField`, options).
+Helpers: `payload/access.ts` (`anyone`, `staff`, `adminOnly`, `hasRole(...)`, `fieldHasRole(...)`, `ROLE_OPTIONS`), `payload/fields.ts` (`slugField()`, `slugify`, `textureField`, options).
 
 ## Phân quyền (đã áp dụng – admin luôn được phép)
 | Vai trò | Sản phẩm/Danh mục | Đơn hàng | Khách/Lead/Báo giá | Coupon | Dự án/Media | Giao dịch | Kho |
@@ -47,22 +47,22 @@ Helpers: `collections/access.ts` (`anyone`, `staff`, `adminOnly`, `hasRole(...)`
 - `inventory-movements.afterChange`: nhập kho thủ công ⇒ cộng `stock`.
 
 ## Admin
-- `admin.components.beforeDashboard` → `components/admin/SalesDashboard.tsx`. Thêm/đổi component admin ⇒ `pnpm generate:importmap` và commit `importMap.js`.
+- `admin.components.beforeDashboard` → `payload/admin/SalesDashboard.tsx`. Thêm/đổi component admin ⇒ `pnpm generate:importmap` và commit `importMap.js`.
 - Style admin: `src/app/(payload)/custom.scss` (dùng biến `--theme-elevation-*` để hợp cả sáng/tối).
 
 ## Quy trình đổi schema
-1. Sửa collection trong `src/collections/*.ts` (label tiếng Việt, `admin.description` khi cần giải thích).
+1. Sửa collection trong `src/payload/collections/*.ts` (label tiếng Việt, `admin.description` khi cần giải thích).
 2. `pnpm generate:types` → cập nhật `src/payload-types.ts`.
-3. `pnpm payload migrate:create <ten-thay-doi>` → commit file trong `src/migrations/` (và `index.ts`).
-4. Cập nhật mapper trong `lib/data.ts` nếu frontend dùng field mới; cập nhật `seed.ts`.
+3. `pnpm payload migrate:create <ten-thay-doi>` → commit file trong `src/payload/migrations/` (và `index.ts`).
+4. Cập nhật mapper trong `features/catalog/queries.ts` nếu frontend dùng field mới; cập nhật `seed.ts`.
 5. `pnpm generate:importmap` nếu thêm custom admin component.
 
-## Viết route handler trong `app/(frontend)/api/shop/`
-- Dùng `getP()` và `json()` từ `_util.ts`.
+## Viết route handler trong `app/api/shop/`
+- Dùng `payloadClient()` (`@/lib/payload`) và `json()`, `str()` (`@/lib/http`).
 - Đọc body bằng `await req.json().catch(() => null)`; **cắt độ dài mọi chuỗi** (`str(v, max)`), whitelist enum.
 - Khi dùng `overrideAccess: true` phải tự xác thực: token đơn (`accessToken`), chữ ký cổng TT, API key webhook.
 - Lỗi validate trả `422` + `{ error, fieldErrors }` bằng tiếng Việt; lỗi cổng `502/503`.
-- Rate-limit: `limited(req, 'checkout' | 'request' | 'lookup' | 'price' | 'quote')` từ `_util.ts` (bộ nhớ, 1 instance; nhiều instance ⇒ Redis/Cloudflare). `RATE_LIMIT_DISABLED=1` chỉ cho test, không có tác dụng ở production.
+- Rate-limit: `limited(req, 'checkout' | 'request' | 'lookup' | 'price' | 'quote')` từ `@/lib/http` (bộ nhớ, 1 instance; nhiều instance ⇒ Redis/Cloudflare). `RATE_LIMIT_DISABLED=1` chỉ cho test, không có tác dụng ở production.
 - Thứ tự an toàn: kiểm tra mọi thứ (giá, phương thức thanh toán khả dụng…) **trước** khi tạo bản ghi, để không để lại đơn rác.
 
 ## Còn lại

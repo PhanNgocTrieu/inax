@@ -107,3 +107,13 @@
 - Changes: commit `53b04b1` (run.sh) và `96c5019` (format 4 dấu cách + comment tiếng Anh), đứng tên pntrieu, không trailer Claude. Push nhánh feat/hoan-thien-du-an; main fast-forward lên 96c5019 (gồm cả 13 commit đợt hoàn thiện) và đã push.
 - Checks: không có .env/.db/log trong commit; main == origin/main.
 - Issues: record này chưa commit.
+
+## 2026-12-02 — Tái cấu trúc dự án theo chuẩn production
+- Status: success
+- Changes (nhánh `refactor/project-structure`, 4 commit, đứng tên pntrieu):
+  - `510914f`: app Next.js từ web/ lên gốc repo; prototype → archive/prototype/; run.sh → scripts/run.sh; dữ liệu local (SQLite, media, backup, e2e.db) → data/ (gitignore, có data/README.md); gộp .gitignore/.vscode; .dockerignore loại archive, docs, tests, data; web/README.md → docs/deployment.md, TINH-NANG.md → docs/features.md. `.env` và DB của người dùng được chuyển theo (DATABASE_URL=file:./data/greenhabitat.db).
+  - `1ca717c`: src/ theo nghiệp vụ: features/ (catalog, projects, cart, checkout, orders, payments, quotes, leads, customers, notifications, viewer-3d), payload/ (collections, globals, access, fields, admin, migrations, seed), components/{layout,ui}, lib/ (tiện ích chung), config/. Tách lib/shop.ts, data.ts, pricing.ts, constants.ts, _util.ts bằng codemod theo AST; bỏ hàm trùng. API → app/api/shop (URL không đổi). tests/int → tests/unit + tests/integration.
+  - `8367bd4`: globals.css → src/styles/ (17 file, index.css giữ đúng thứ tự cascade).
+  - Commit docs: README (cấu trúc mới), docs/README.md, docs/architecture.md (mới), cập nhật đường dẫn trong 12 skill.
+- Checks: tsc sạch; eslint 1 cảnh báo cũ; vitest 35/35; migrate + seed trên DB tạm (3 migration, 18 SP); `./scripts/run.sh prod` build + chạy: 15 route 200, CSS đủ; Playwright e2e 18/18 (2 bỏ qua có chủ đích); DB dev không bị đụng.
+- Issues: `pnpm build` trực tiếp trên DB dev (tạo bằng push) bị Payload hỏi xác nhận chạy migration – vốn có từ trước; build production nên dùng `./scripts/run.sh prod` hoặc Docker (DB riêng). Chưa push/merge nhánh.

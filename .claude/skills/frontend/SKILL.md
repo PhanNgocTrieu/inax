@@ -1,23 +1,23 @@
 ---
 name: frontend
-description: Phát triển website khách hàng GreenHabitat (web/src/app/(frontend) và web/src/components) – Next.js 16 App Router, React 19, CSS thuần, giỏ hàng client, SEO. Dùng khi thêm/sửa trang, component, bộ lọc, tìm kiếm, metadata, hoặc hiệu năng phía trình duyệt.
+description: Phát triển website khách hàng GreenHabitat (src/app/(frontend), src/features và src/components) – Next.js 16 App Router, React 19, CSS thuần, giỏ hàng client, SEO. Dùng khi thêm/sửa trang, component, bộ lọc, tìm kiếm, metadata, hoặc hiệu năng phía trình duyệt.
 ---
 
 # Frontend – GreenHabitat
 
-> Next.js **16.4**: đọc `web/node_modules/next/dist/docs/` trước khi dùng API Next. `params` và `searchParams` là **Promise** (`const { slug } = await params`).
+> Next.js **16.4**: đọc `node_modules/next/dist/docs/` trước khi dùng API Next. `params` và `searchParams` là **Promise** (`const { slug } = await params`).
 
 ## Kiến trúc trang
-- **Server components** lấy dữ liệu qua `src/lib/data.ts` (`getCategories`, `getProducts`, `getProduct`, `getProjects`, `getSettings`) — tất cả bọc `cache()` của React, dùng Payload Local API (không qua HTTP).
+- **Server components** lấy dữ liệu qua `src/features/catalog/queries.ts` (`getCategories`, `getProducts`, `getProduct`, `getProjects`, `getSettings`) — tất cả bọc `cache()` của React, dùng Payload Local API (không qua HTTP).
 - **DTO**: luôn map document Payload → `ProductView` / `CatView` / `ProjectView` (`toProduct`, …) trước khi truyền vào client component. Không truyền document thô (lộ field nội bộ, payload lớn).
 - `publicSettings()` lọc các field Settings được phép xuống client.
 - **ISR:** trang nội dung `export const revalidate = 60`. Trang đơn hàng `dynamic = 'force-dynamic'`. Trang giỏ/thanh toán/đơn: `robots: { index: false }`.
 - Layout (`layout.tsx`): fonts (Fraunces + Be Vietnam Pro), `<Sprite/>` (SVG icon), `<Providers>`, Header (trong `<Suspense>` vì dùng `useSearchParams`), Footer, Fab (Zalo/Gọi), Reveal, JSON-LD `HomeAndConstructionBusiness`.
 
-## State phía client (`components/Providers.tsx`)
+## State phía client (`components/layout/Providers.tsx`)
 - Context `useShop()`: `lines`, `count`, `subtotal`, `add/step/setQty/remove/clear`, `cartOpen`, `toast`, `openQuote`, `favs/toggleFav`, `settings`, `ready`.
 - Giỏ & yêu thích dùng `createLocalStore()` (`lib/localStore.ts`) + `useSyncExternalStore`: không đọc localStorage trong effect, server snapshot = mặc định (không lệch hydration), đồng bộ giữa tab. Key: `gh_cart_v2`, `gh_favs`. Đổi cấu trúc `CartLine` ⇒ tăng version key.
-- Số lượng luôn qua `normalizeQty()` (`lib/pricing.ts`, dùng chung server/client): m² có quy cách ⇒ bội số hộp; cái/bộ ⇒ số nguyên.
+- Số lượng luôn qua `normalizeQty()` (`features/checkout/pricing.ts`, dùng chung server/client): m² có quy cách ⇒ bội số hộp; cái/bộ ⇒ số nguyên.
 - Khi vào site, giỏ được đồng bộ giá/số lượng với `/api/shop/price` (một lần).
 - Đổi route ⇒ đóng drawer/modal bằng pattern "điều chỉnh state trong render" (`if (path !== lastPath) {...}`), không dùng effect.
 - `QuoteCtx` có `productIds` (gửi kèm lead để sales thấy SP liên kết) và `note`.
@@ -38,7 +38,7 @@ description: Phát triển website khách hàng GreenHabitat (web/src/app/(front
 | `admin/SalesDashboard.tsx` | Server component trong admin (`beforeDashboard`) |
 
 ## CSS
-- Một file `src/app/(frontend)/globals.css` (BEM-lite: `.block__elem`, trạng thái `.is-open/.is-active/.is-on`). Không dùng Tailwind/CSS-in-JS — giữ nhất quán.
+- Một file `src/styles/` (BEM-lite: `.block__elem`, trạng thái `.is-open/.is-active/.is-on`). Không dùng Tailwind/CSS-in-JS — giữ nhất quán.
 - Dùng biến `:root` (màu, radius, shadow, `--ease`, `--container`, `--gutter`). Không viết mã màu cứng mới.
 - Inline `style` đang dùng khá nhiều cho spacing lẻ — khi sửa, ưu tiên chuyển sang class.
 

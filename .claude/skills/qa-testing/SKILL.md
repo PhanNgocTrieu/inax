@@ -8,22 +8,21 @@ description: Kiểm thử GreenHabitat – smoke test route, kịch bản API b�
 ## Hiện trạng test (01/12/2026)
 | Loại | Lệnh / File | Trạng thái |
 |---|---|---|
-| Unit – hàm thuần bán hàng | `tests/int/pricing.int.spec.ts` | ✅ 15 |
-| Integration – luồng bán hàng (DB SQLite tạm, tự xóa) | `tests/int/sales.int.spec.ts` | ✅ 9 |
-| Unit – chữ ký cổng TT | `tests/int/payments.int.spec.ts` | ✅ 3 |
-| Unit – hình học 3D | `tests/int/surface.int.spec.ts` | ✅ 8 |
+| Unit – hàm thuần bán hàng | `tests/unit/pricing.test.ts` | ✅ 15 |
+| Integration – luồng bán hàng (DB SQLite tạm, tự xóa) | `tests/integration/sales.test.ts` | ✅ 9 |
+| Unit – chữ ký cổng TT | `tests/unit/payment-gateways.test.ts` | ✅ 3 |
+| Unit – hình học 3D | `tests/unit/surface.test.ts` | ✅ 8 |
 | E2E desktop + mobile | `pnpm test:e2e` (`tests/e2e/shop`, `admin`) | ✅ 18 (2 test admin bỏ qua trên mobile) |
 | Lint / typecheck | `pnpm lint` · `tsc --noEmit` | ✅ (1 cảnh báo ở `lib/texture.ts`) |
 | Build production | `pnpm build` | ✅ |
-Chạy tất cả: `pnpm test:int && pnpm test:e2e` (e2e tự dựng server cổng 3301 trên `e2e.db` – dừng `pnpm dev` khác trước).
+Chạy tất cả: `pnpm test:int && pnpm test:e2e` (e2e tự dựng server cổng 3301 trên `data/e2e.db` – dừng `pnpm dev` khác trước).
 
 ## Chuẩn bị an toàn
 ```bash
-cd web
-cp greenhabitat.db /tmp/gh-backup.db          # luồng test sẽ tạo đơn/lead thật trong DB dev
+cp data/greenhabitat.db /tmp/gh-backup.db     # luồng test sẽ tạo đơn/lead thật trong DB dev
 PORT=3123 NEXT_PUBLIC_SITE_URL=http://localhost:3123 ./node_modules/.bin/next dev -p 3123
 # ... test ... rồi DỪNG server trước khi khôi phục:
-cp /tmp/gh-backup.db greenhabitat.db
+cp /tmp/gh-backup.db data/greenhabitat.db
 ```
 Đặt `NEXT_PUBLIC_SITE_URL` khớp cổng, nếu không redirect sau checkout trỏ về `:3000` (lỗi giả).
 

@@ -1,6 +1,6 @@
 ---
 name: sales-oms
-description: Hệ thống quản lý bán hàng của GreenHabitat – tính giá, giỏ hàng, mã giảm giá, vận chuyển, máy trạng thái đơn hàng, tồn kho, báo giá B2B → đơn, CRM yêu cầu khách và báo cáo. Dùng khi sửa lib/shop.ts, api/shop/checkout|price|request, collection Orders/Requests/Coupons, hoặc xây tính năng bán hàng/admin mới.
+description: Hệ thống quản lý bán hàng của GreenHabitat – tính giá, giỏ hàng, mã giảm giá, vận chuyển, máy trạng thái đơn hàng, tồn kho, báo giá B2B → đơn, CRM yêu cầu khách và báo cáo. Dùng khi sửa src/features/{checkout,orders,payments,quotes}, api/shop/checkout|price|request, collection Orders/Requests/Coupons, hoặc xây tính năng bán hàng/admin mới.
 ---
 
 # Sales & Order Management – GreenHabitat
@@ -19,7 +19,7 @@ Lead /api/shop/request ─▶ requests (+customer, productRefs, source) ─▶ e
 B2B: sales tạo quotes ─▶ link /bao-gia/<mã>?t= ─▶ khách chấp nhận (/api/shop/quote/accept) ─▶ đơn cọc/chuyển khoản đúng giá báo
 ```
 
-## Quy tắc giá (`lib/pricing.ts` + `lib/shop.ts → priceCart`)
+## Quy tắc giá (`features/checkout/pricing.ts` + `features/{checkout/priceCart,orders/service,payments/ledger}.ts → priceCart`)
 - `unitPrice = product.price` (đã VAT). Size/finish chỉ kiểm tra thuộc danh sách, **chưa đổi giá** (cần variants).
 - `normalizeQty`: m² có `boxM2` ⇒ làm tròn LÊN bội số hộp; cái/bộ/thùng/hộp ⇒ số nguyên; còn lại 2 chữ số. ≤ 100000, ≤ 100 dòng.
 - Coupon (`couponDiscount`): active, trong khoảng `startsAt`–`expiresAt`, còn lượt, `subtotal ≥ minSubtotal`; % có `maxDiscount`; không vượt subtotal. Mã sai ở checkout ⇒ báo lỗi (không âm thầm bỏ qua).
@@ -27,7 +27,7 @@ B2B: sales tạo quotes ─▶ link /bao-gia/<mã>?t= ─▶ khách chấp nhậ
 - `total = subtotal − discount + fee`; `amountDue = depositAmount(total, %)` khi `deposit`.
 - COD bị chặn khi `total > codLimit`; phương thức phải bật trong Cài đặt **và** khả dụng (`payMethodAvailable`: cổng online cần khóa API hoặc chế độ mô phỏng).
 
-## Máy trạng thái đơn (`ORDER_TRANSITIONS` trong `lib/pricing.ts`, áp bằng hook)
+## Máy trạng thái đơn (`ORDER_TRANSITIONS` trong `features/checkout/pricing.ts`, áp bằng hook)
 | Từ | Sang được |
 |---|---|
 | `pending_payment` | `paid`, `deposit_paid`, `failed`, `cancelled` |
@@ -56,13 +56,13 @@ B2B: sales tạo quotes ─▶ link /bao-gia/<mã>?t= ─▶ khách chấp nhậ
 ## Còn lại
 1. `product-variants` + giá theo size/bề mặt; bảng giá theo nhóm khách (hiện B2B đi qua báo giá).
 2. `shipping-zones` (phí theo tỉnh/khối lượng), phiếu giao, nhiều đợt giao cho đơn công trình.
-3. Zalo ZNS/SMS (cùng nội dung `lib/notify.ts`), hóa đơn điện tử (VNPT/Viettel/MISA), hoàn tiền qua cổng.
+3. Zalo ZNS/SMS (cùng nội dung `features/notifications/email.ts`), hóa đơn điện tử (VNPT/Viettel/MISA), hoàn tiền qua cổng.
 4. Admin: nút hành động nhanh, xuất Excel, báo cáo theo kỳ (dashboard hiện có 30/90 ngày).
 
 ## Quy tắc khi sửa code bán hàng
 - Mọi phép tính tiền ở **server**, integer VND, làm tròn `Math.round` một lần ở dòng hàng.
 - Hàm thuần (tính phí, giảm giá, trạng thái kế tiếp) tách khỏi I/O để unit test được.
-- Thay đổi `priceCart`/`pricing.ts` ⇒ cập nhật `tests/int/pricing.int.spec.ts` + `sales.int.spec.ts`; `Checkout.tsx → shipFee()` phía client còn **nhân bản** logic phí ship để hiện giá trên từng lựa chọn – giữ đồng bộ.
+- Thay đổi `priceCart`/`pricing.ts` ⇒ cập nhật `tests/unit/pricing.test.ts` + `sales.int.spec.ts`; `Checkout.tsx → shipFee()` phía client còn **nhân bản** logic phí ship để hiện giá trên từng lựa chọn – giữ đồng bộ.
 - Tạo đơn chỉ qua `createOrder()` (gắn khách, lịch sử trạng thái). Ghi nhận tiền chỉ qua `recordPayment()`.
 - Ghi log mọi giao dịch vào `payments.raw`; không log số thẻ/thông tin nhạy cảm.
 - Test: `pnpm test:int` (DB tạm), kịch bản curl + e2e ở `qa-testing`.

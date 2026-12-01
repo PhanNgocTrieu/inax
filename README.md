@@ -8,26 +8,50 @@ Website là một **"showroom online"** cho hai nhóm khách:
 
 ## Cấu trúc repo
 
-| Đường dẫn | Nội dung |
+Toàn bộ website (trang khách + trang quản trị `/admin` + API bán hàng) là **một ứng dụng Next.js 16 + Payload CMS 3 nằm ở gốc repo**. Chỉ có một file `.env` duy nhất ở gốc.
+
+```
+inax/
+├── src/                 Mã nguồn website (xem bên dưới)
+├── public/              File tĩnh
+├── tests/               unit/ · integration/ · e2e/ (Playwright) · helpers/
+├── scripts/run.sh       Chạy dự án bằng 1 lệnh (dev, prod, seed, test, docker…)
+├── data/                (không commit) DB SQLite, ảnh upload, bản sao lưu khi chạy local
+├── docs/                Tài liệu: tính năng (cho khách hàng), kiến trúc, triển khai
+├── archive/prototype/   Prototype HTML tĩnh giai đoạn 1 – chỉ để tham khảo, KHÔNG chạy trên production
+├── .claude/skills/      Tài liệu theo vai trò cho dev và AI agent
+├── .env.example         Mẫu biến môi trường → copy thành .env
+├── Dockerfile · docker-compose.yml
+└── package.json · next.config.ts · tsconfig.json · eslint.config.mjs · vitest/playwright config
+```
+
+Bên trong `src/`, mã được chia theo **nghiệp vụ**:
+
+| Thư mục | Nội dung |
 |---|---|
-| `web/` | **Ứng dụng chính**: Next.js 16 + Payload CMS 3 (website, trang quản trị `/admin`, API bán hàng, thanh toán) |
-| `docs/TINH-NANG.md` | Đặc tả UI/UX, sitemap, tính năng, mô hình dữ liệu, lộ trình |
-| `index.html`, `assets/` | Prototype tĩnh giai đoạn 1 (đã duyệt), chỉ để tham khảo |
-| `.claude/skills/` | Tài liệu theo vai trò/thành phần cho dev và AI agent (xem bên dưới) |
+| `src/app/` | Chỉ chứa route (URL): `(frontend)/` các trang khách, `api/shop/` API bán hàng, `(payload)/` trang quản trị do Payload sinh |
+| `src/features/` | Từng mảng nghiệp vụ: `catalog`, `projects`, `cart`, `checkout`, `orders`, `payments`, `quotes`, `leads`, `customers`, `notifications`, `viewer-3d` |
+| `src/payload/` | Backend CMS: `collections/`, `globals/`, phân quyền, `admin/` (bảng điều khiển bán hàng), `migrations/`, `seed/` |
+| `src/components/` | UI dùng chung toàn site: `layout/` (Header, Footer, Providers), `ui/` (Icon, Breadcrumb) |
+| `src/lib/` | Tiện ích chung: định dạng tiền, HTTP, Payload client, cài đặt site, rate limit… |
+| `src/config/` | Hằng số tĩnh (không gian, màu, khoảng giá, tỉnh/thành) |
+| `src/styles/` | CSS toàn site, tách theo phần (`index.css` import theo thứ tự) |
+
+Chi tiết luồng dữ liệu và quy tắc phụ thuộc giữa các thư mục: [`docs/architecture.md`](docs/architecture.md).
 
 ## Bắt đầu nhanh
 
 Yêu cầu: Node 22.23+ (hoặc 24.22+), pnpm 9+ (tự bật qua corepack nếu thiếu).
 
-Cách nhanh nhất là dùng script `run.sh` ở thư mục gốc. Script tự kiểm tra công cụ, cài phụ thuộc, tạo `web/.env` với secret ngẫu nhiên và seed DB khi cần:
+Cách nhanh nhất là dùng script `scripts/run.sh` ở thư mục gốc. Script tự kiểm tra công cụ, cài phụ thuộc, tạo `.env` với secret ngẫu nhiên và seed DB khi cần:
 
 ```bash
-./run.sh                  # dev: http://localhost:3000 (tự đổi cổng nếu bận) · quản trị: /admin
-./run.sh dev --large      # dev + dữ liệu giả cỡ lớn
-./run.sh dev --fresh      # sao lưu DB cũ (*.db.bak-<thời gian>) rồi seed DB mới
-./run.sh prod             # migrate + build standalone + chạy production (DB greenhabitat-prod.db)
-./run.sh test             # tsc + eslint + vitest + Playwright e2e
-./run.sh help             # mọi lệnh và tuỳ chọn (-p cổng, --db, -y, seed, seed-large, prototype, docker)
+./scripts/run.sh                  # dev: http://localhost:3000 (tự đổi cổng nếu bận) · quản trị: /admin
+./scripts/run.sh dev --large      # dev + dữ liệu giả cỡ lớn
+./scripts/run.sh dev --fresh      # sao lưu DB cũ (*.db.bak-<thời gian>) rồi seed DB mới
+./scripts/run.sh prod             # migrate + build standalone + chạy production (DB data/greenhabitat-prod.db)
+./scripts/run.sh test             # tsc + eslint + vitest + Playwright e2e
+./scripts/run.sh help             # mọi lệnh và tuỳ chọn (-p cổng, --db, -y, seed, seed-large, prototype, docker)
 ```
 
 Nếu DB dev có schema cũ (chưa có bảng `payments`), script dừng lại và hướng dẫn chạy với `--fresh`; DB cũ không bị sửa.
@@ -35,7 +59,6 @@ Nếu DB dev có schema cũ (chưa có bảng `payments`), script dừng lại v
 Chạy thủ công:
 
 ```bash
-cd web
 pnpm install
 cp .env.example .env      # điền PAYLOAD_SECRET (openssl rand -hex 32) và SEED_ADMIN_PASSWORD
 pnpm seed                 # dữ liệu mẫu: 6 danh mục, 18 sản phẩm, 6 dự án, mã GREEN5, tài khoản admin
@@ -45,9 +68,9 @@ pnpm dev                  # http://localhost:3000 · quản trị: http://localh
 
 - Khi chưa có khóa cổng thanh toán, VNPAY/MoMo/ZaloPay/thẻ dùng **cổng mô phỏng**, nên vẫn thử được trọn luồng mua hàng.
 - Nếu chạy ở cổng khác 3000, đặt `NEXT_PUBLIC_SITE_URL` cho khớp, nếu không trang sẽ chuyển hướng sai sau khi đặt hàng.
-- Prototype tĩnh: `python3 -m http.server 8000` ở thư mục gốc.
+- Prototype tĩnh (chỉ tham khảo): `./scripts/run.sh prototype`.
 
-Hướng dẫn chi tiết về API bán hàng, cấu hình cổng thanh toán thật và triển khai Docker có trong [`web/README.md`](web/README.md).
+Hướng dẫn chi tiết về API bán hàng, cấu hình cổng thanh toán thật và triển khai Docker có trong [`docs/deployment.md`](docs/deployment.md).
 
 ## Công nghệ
 
@@ -101,9 +124,8 @@ Chi tiết từng hạng mục ở `.claude/skills/solution-architect`.
 ## Kiểm thử
 
 ```bash
-cd web
 ./node_modules/.bin/tsc --noEmit && pnpm lint      # typecheck + lint
-pnpm test:int                                     # 35 test: giá, đơn hàng/thanh toán (DB tạm), chữ ký cổng, 3D
+pnpm test:int                                     # 35 test: tests/unit (giá, chữ ký cổng, 3D) + tests/integration (đơn hàng/thanh toán trên DB tạm)
 pnpm test:e2e                                     # 18 test Playwright desktop + mobile (tự chạy server riêng cổng 3301)
 pnpm build                                        # build production
 ```
@@ -112,4 +134,4 @@ pnpm build                                        # build production
 
 ## Cần doanh nghiệp cung cấp
 
-Logo, hotline/Zalo OA/email/mã số thuế, giờ mở cửa, danh sách thương hiệu phân phối, file Excel sản phẩm và ảnh, ảnh showroom và dự án, chính sách giao hàng/đổi trả/bảo hành, tài khoản ngân hàng nhận tiền, model 3D từ hãng (nếu có). Danh sách đầy đủ ở `docs/TINH-NANG.md §7`.
+Logo, hotline/Zalo OA/email/mã số thuế, giờ mở cửa, danh sách thương hiệu phân phối, file Excel sản phẩm và ảnh, ảnh showroom và dự án, chính sách giao hàng/đổi trả/bảo hành, tài khoản ngân hàng nhận tiền, model 3D từ hãng (nếu có). Danh sách đầy đủ ở `docs/features.md §7`.

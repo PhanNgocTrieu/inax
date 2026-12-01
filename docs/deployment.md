@@ -32,13 +32,13 @@ src/
 ├── app/(payload)/             Trang quản trị /admin + REST/GraphQL /api/*
 ├── collections/               Đơn hàng, Báo giá, Yêu cầu KH, Khách hàng, Giao dịch (sổ cái), Mã giảm giá,
 │                              Sản phẩm, Danh mục, Lịch sử kho, Dự án, Thư viện, Nhân viên (+ access.ts: phân quyền)
-├── globals/Settings.ts        Cài đặt website: công ty, phí ship, COD, cọc, tài khoản nhận tiền
-├── lib/pricing.ts             Hàm thuần: làm tròn số lượng theo hộp, phí ship, coupon, cọc, máy trạng thái đơn
-├── lib/shop.ts                Tính giá phía server, tạo đơn, khách hàng, ghi nhận thanh toán (sổ cái), hủy đơn quá hạn
-├── lib/orderEffects.ts        Trừ/trả kho + lượt mã giảm giá theo trạng thái đơn
-├── lib/notify.ts              Email thông báo · lib/rateLimit.ts  giới hạn tần suất
-├── lib/payments/              vnpay.ts · momo.ts · zalopay.ts · vietqr.ts · sig.ts (so chữ ký)
-├── lib/three/surface.ts       Hình học 3D thuần (kích thước viên, kiểu lát, PBR)
+├── payload/globals/Settings.ts        Cài đặt website: công ty, phí ship, COD, cọc, tài khoản nhận tiền
+├── features/checkout/pricing.ts             Hàm thuần: làm tròn số lượng theo hộp, phí ship, coupon, cọc, máy trạng thái đơn
+├── features/{checkout/priceCart,orders/service,payments/ledger}.ts                Tính giá phía server, tạo đơn, khách hàng, ghi nhận thanh toán (sổ cái), hủy đơn quá hạn
+├── features/orders/effects.ts        Trừ/trả kho + lượt mã giảm giá theo trạng thái đơn
+├── features/notifications/email.ts              Email thông báo · lib/rateLimit.ts  giới hạn tần suất
+├── features/payments/gateways/              vnpay.ts · momo.ts · zalopay.ts · vietqr.ts · sig.ts (so chữ ký)
+├── features/viewer-3d/surface.ts       Hình học 3D thuần (kích thước viên, kiểu lát, PBR)
 ├── components/                UI (React) · three/ (trình xem 3D) · admin/ (bảng điều khiển bán hàng)
 └── seed/                      Dữ liệu mẫu (seed.ts) + dữ liệu giả cỡ lớn (large.ts)
 ```
@@ -88,9 +88,9 @@ cp .env.example .env.production     # điền PAYLOAD_SECRET, SEED_ADMIN_*, ...
 docker compose up -d --build        # http://localhost:3000
 ```
 
-Khi khởi động, app tự chạy migration trong `src/migrations`. Nếu đặt `SEED_ON_INIT=1` và DB còn trống, app tự nạp dữ liệu mẫu và tạo admin từ `SEED_ADMIN_*`.
+Khi khởi động, app tự chạy migration trong `src/payload/migrations`. Nếu đặt `SEED_ON_INIT=1` và DB còn trống, app tự nạp dữ liệu mẫu và tạo admin từ `SEED_ADMIN_*`.
 
-**Railway / Render / Fly.io:** deploy thư mục `web/` bằng Dockerfile, gắn volume vào `/data` rồi đặt biến môi trường:
+**Railway / Render / Fly.io:** deploy repo bằng Dockerfile ở gốc, gắn volume vào `/data` rồi đặt biến môi trường:
 
 | Biến | Bản demo |
 |---|---|
@@ -101,7 +101,7 @@ Khi khởi động, app tự chạy migration trong `src/migrations`. Nếu đ�
 | `PAYMENT_MOCK` | `1`: dùng cổng thanh toán mô phỏng |
 | `SITE_NOINDEX` | `1`: chặn Google (cần có lúc **build**) |
 
-**Khi đổi collection/field:** chạy `pnpm payload migrate:create <tên>` và commit file trong `src/migrations`. Production không tự đồng bộ schema như dev.
+**Khi đổi collection/field:** chạy `pnpm payload migrate:create <tên>` và commit file trong `src/payload/migrations`. Production không tự đồng bộ schema như dev.
 
 Khi lên production thật:
 - **Database:** chuyển sang `@payloadcms/db-postgres` (đổi adapter trong `src/payload.config.ts`, tạo lại migration).
@@ -113,7 +113,7 @@ Khi lên production thật:
 ```bash
 ./node_modules/.bin/tsc --noEmit && pnpm lint   # typecheck + lint
 pnpm test:int        # 35 test: hàm giá, luồng bán hàng trên DB tạm, chữ ký VNPAY/MoMo/ZaloPay, hình học 3D
-pnpm test:e2e        # 18 test Playwright desktop + mobile; tự chạy server cổng 3301 trên e2e.db
+pnpm test:e2e        # 18 test Playwright desktop + mobile; tự chạy server cổng 3301 trên data/e2e.db
 pnpm build           # build production
 ```
 

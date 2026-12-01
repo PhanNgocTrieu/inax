@@ -3,7 +3,7 @@
 **Khách hàng:** CÔNG TY TNHH THƯƠNG MẠI TNT THỊNH PHÁT – GREENHABITAT
 **Địa chỉ:** 267 Thái Văn Lung, Hòa Xuân, Đà Nẵng
 **Lĩnh vực:** Vật liệu xây dựng & trang trí nội thất
-**Trạng thái:** Giai đoạn 1 – UI/UX đã duyệt (prototype ở thư mục gốc) · Giai đoạn 2 – website thật + trang quản trị + thanh toán, đã hoàn thiện thêm hệ thống quản lý bán hàng, báo giá B2B và xem 3D (12/2026), ở thư mục `web/` (xem `README.md` gốc và `web/README.md`)
+**Trạng thái:** Giai đoạn 1 – UI/UX đã duyệt (prototype lưu ở `archive/prototype/`) · Giai đoạn 2 – website thật + trang quản trị + thanh toán, đã hoàn thiện thêm hệ thống quản lý bán hàng, báo giá B2B và xem 3D (12/2026), mã nguồn ở `src/` (xem `README.md` gốc và `docs/deployment.md`)
 
 ---
 
@@ -191,8 +191,8 @@ ShippingZone(id, provinces[], fee, free_threshold)
 ---
 
 ## 8. Chạy prototype
-Mở `index.html` qua một web server tĩnh bất kỳ, ví dụ:
+Prototype được lưu ở `archive/prototype/` (không phải website chính). Chạy bằng:
 ```bash
-cd inax && python3 -m http.server 8000
+./scripts/run.sh prototype
 ```
 rồi vào http://localhost:8000. Thử mã giảm giá `GREEN5`. Giỏ hàng lưu trong trình duyệt (localStorage); thanh toán là **mô phỏng**, không có giao dịch thật.

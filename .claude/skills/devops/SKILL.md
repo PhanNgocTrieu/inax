@@ -23,14 +23,14 @@ description: Môi trường, build, triển khai và vận hành GreenHabitat �
 | `ALLOW_FAKE_DATA` | demo | `1` ⇒ cho `pnpm seed:large` chạy khi NODE_ENV=production |
 | `RATE_LIMIT_DISABLED` | test | `1` ⇒ tắt rate-limit (không có tác dụng ở production) |
 
-`.env` không commit (đã trong `.gitignore`). `web/test.env` chỉ chứa `NODE_OPTIONS`.
+`.env` không commit (đã trong `.gitignore`). `test.env` chỉ chứa `NODE_OPTIONS`.
 
 ## Dev
-`./run.sh` ở gốc repo gói toàn bộ phần dưới đây: kiểm tra Node/pnpm, cài phụ thuộc, tạo `.env`, phát hiện DB schema cũ, chọn cổng trống và đặt `NEXT_PUBLIC_SITE_URL`. Các lệnh: `dev | prod | seed | seed-large | test | prototype | docker`. Script viết cho bash 3.2 của macOS, nên không dùng `source <(...)` hay mảng kết hợp. Lệnh `test` bỏ qua e2e khi cổng 3301 bận hoặc có Next server khác chạy trong `web/`. Khi máy đang tải nặng (VM, build song song), e2e trên dev server có thể quá thời gian chờ: chạy lại riêng test lỗi bằng `pnpm test:e2e --project=desktop -g "<tên>"`.
+`./scripts/run.sh` ở gốc repo gói toàn bộ phần dưới đây: kiểm tra Node/pnpm, cài phụ thuộc, tạo `.env`, phát hiện DB schema cũ, chọn cổng trống và đặt `NEXT_PUBLIC_SITE_URL`. Các lệnh: `dev | prod | seed | seed-large | test | prototype | docker`. Script viết cho bash 3.2 của macOS, nên không dùng `source <(...)` hay mảng kết hợp. Lệnh `test` bỏ qua e2e khi cổng 3301 bận hoặc có Next server khác chạy trong thư mục dự án. Khi máy đang tải nặng (VM, build song song), e2e trên dev server có thể quá thời gian chờ: chạy lại riêng test lỗi bằng `pnpm test:e2e --project=desktop -g "<tên>"`.
 
 Thủ công:
 ```bash
-cd web && pnpm install && cp .env.example .env && pnpm seed && pnpm dev
+pnpm install && cp .env.example .env && pnpm seed && pnpm dev
 ```
 - Node `^22.23 || >=24.22`, pnpm 9–11 (engines). Máy hiện tại có Node 26 / pnpm 12 vẫn chạy được; pnpm 12 có thể tự chạy install trước `pnpm dev`.
 - Chạy cổng khác: `PORT=3123 NEXT_PUBLIC_SITE_URL=http://localhost:3123 ./node_modules/.bin/next dev -p 3123`.
@@ -40,7 +40,7 @@ cd web && pnpm install && cp .env.example .env && pnpm seed && pnpm dev
 - `Dockerfile` 3 stage: deps → builder (migrate + seed vào **DB tạm `/tmp/build.db`** để prerender ISR, không đưa vào image) → runner (`node server.js`, user `nextjs`, `VOLUME /data`).
 - **Bắt buộc gắn volume `/data`** (DB SQLite + ảnh). Không gắn ⇒ mất dữ liệu mỗi lần deploy.
 - `docker compose up -d --build` dùng `.env.production`.
-- Production tự chạy `src/migrations` khi khởi động (`prodMigrations`). Đổi schema mà quên tạo migration ⇒ app production lệch schema.
+- Production tự chạy `src/payload/migrations` khi khởi động (`prodMigrations`). Đổi schema mà quên tạo migration ⇒ app production lệch schema.
 - Chỉ 1 instance khi còn SQLite + media trên đĩa. Muốn scale ngang ⇒ Postgres + R2/S3 trước.
 
 ## Phụ thuộc
@@ -61,7 +61,7 @@ cd web && pnpm install && cp .env.example .env && pnpm seed && pnpm dev
 - **Backup:** SQLite: dùng `sqlite3 /data/greenhabitat.db ".backup /backup/gh-$(date +%F).db"` (an toàn khi đang chạy, khác với `cp`) + `tar` thư mục media, đẩy lên R2, giữ 14 ngày. Postgres: `pg_dump` hằng ngày. Thử restore hằng tháng.
 - **Giám sát:** uptime `/` và `POST /api/shop/price` mỗi 1 phút; Sentry cho lỗi; cảnh báo khi IPN trả lỗi hoặc đơn `pending_payment` tăng bất thường.
 - **Bảo mật:** HTTPS + HSTS (Cloudflare), chặn `/admin` theo IP hoặc bật 2FA, rate-limit `/api/shop/*` ở Cloudflare, cập nhật phụ thuộc hằng tháng (`pnpm audit`).
-- **Bản demo:** Railway/Render/Fly – deploy `web/` bằng Dockerfile, volume `/data`, `SEED_ON_INIT=1`, `PAYMENT_MOCK=1`, `SITE_NOINDEX=1`.
+- **Bản demo:** Railway/Render/Fly – deploy repo bằng Dockerfile ở gốc, volume `/data`, `SEED_ON_INIT=1`, `PAYMENT_MOCK=1`, `SITE_NOINDEX=1`.
 
 ## Sự cố thường gặp
 | Triệu chứng | Nguyên nhân | Xử lý |

@@ -44,7 +44,7 @@ description: Vai trò Solution Architect cho GreenHabitat – kiến trúc tổn
 | 010 | Không tạo bản ghi trước khi mọi kiểm tra (giá, phương thức khả dụng) đã qua | ✅ Đã áp dụng |
 
 ## Kết quả review mã nguồn (01/12/2026)
-**Điểm mạnh:** cấu trúc gọn, tách `lib/shop.ts` khỏi route; giá tính server-side; token truy cập đơn; xác thực chữ ký 3 cổng (có test); honeypot form; DTO cho client; ISR; Docker standalone + volume `/data`; migration production; admin tiếng Việt; `tsc` sạch.
+**Điểm mạnh:** cấu trúc gọn, tách `features/{checkout/priceCart,orders/service,payments/ledger}.ts` khỏi route; giá tính server-side; token truy cập đơn; xác thực chữ ký 3 cổng (có test); honeypot form; DTO cho client; ISR; Docker standalone + volume `/data`; migration production; admin tiếng Việt; `tsc` sạch.
 
 **Rủi ro & trạng thái sau đợt hoàn thiện (nhánh `feat/hoan-thien-du-an`):**
 | Mức | Hạng mục | Mô tả | Trạng thái |
@@ -81,4 +81,4 @@ description: Vai trò Solution Architect cho GreenHabitat – kiến trúc tổn
 ## Cách làm việc của SA trong repo này
 - Thay đổi xuyên module (DB + API + UI) ⇒ viết ADR ngắn + cập nhật skill liên quan trước khi code.
 - Mỗi PR: typecheck, test, mô tả rủi ro/rollback; thay đổi schema phải kèm migration.
-- Giữ tài liệu sống: `docs/TINH-NANG.md` (sản phẩm), `web/README.md` (vận hành), `.claude/skills/*` (cho agent & dev).
+- Giữ tài liệu sống: `docs/features.md` (sản phẩm), `docs/deployment.md` (vận hành), `.claude/skills/*` (cho agent & dev).

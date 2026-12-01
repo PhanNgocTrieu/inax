@@ -6,7 +6,7 @@ description: Thiết kế cơ sở dữ liệu hoàn chỉnh cho GreenHabitat (s
 # Database – GreenHabitat
 
 ## Hiện trạng (01/12/2026)
-- SQLite file (`DATABASE_URL=file:./greenhabitat.db`) qua `@payloadcms/db-sqlite` (libsql). Payload tự sinh bảng: mỗi collection 1 bảng, field `array` → bảng con `<collection>_<field>`, `hasMany` text/select → `<collection>_texts` / `<collection>_<field>`, relationship → `<collection>_rels`.
+- SQLite file (`DATABASE_URL=file:./data/greenhabitat.db`) qua `@payloadcms/db-sqlite` (libsql). Payload tự sinh bảng: mỗi collection 1 bảng, field `array` → bảng con `<collection>_<field>`, `hasMany` text/select → `<collection>_texts` / `<collection>_<field>`, relationship → `<collection>_rels`.
 - Migrations: `20261112_182750_initial` → `20261130_184016_sales_ledger_customers_quotes` (tạo payments/customers/quotes/inventory_movements, **chuyển dữ liệu** `orders_payments` cũ sang sổ cái) → `20261130_191134_product_3d_fields`. Đã kiểm thử: chuỗi đầy đủ trên DB trống, và migration số 2 trên bản sao DB cũ.
 - Đã có so với đặc tả: **Payment (sổ cái), Customer, Quote, InventoryMovement**. Còn thiếu: **Variant, PriceTier/PriceOverride, ShippingZone, Brand, Address, CouponRedemption** (lượt coupon hiện đếm bằng `usedCount` + cờ `couponCounted` trên đơn).
 - Seed: `pnpm seed` (demo 6 DM/18 SP/6 dự án, nối dự án ↔ SP theo tên vật liệu, bù `searchText`) và `pnpm seed:large` (bên dưới).
@@ -77,13 +77,13 @@ Mục tiêu: đủ lớn để test hiệu năng lọc/phân trang/báo cáo, **
 | projects | 20 | liên kết 3–8 sản phẩm |
 | coupons | 8 | gồm mã hết hạn, hết lượt, theo danh mục |
 
-**Đã hiện thực: `pnpm seed:large`** (`src/seed/large.ts`, chạy sau `pnpm seed`):
+**Đã hiện thực: `pnpm seed:large`** (`src/payload/seed/large.ts`, chạy sau `pnpm seed`):
 - PRNG mulberry32 với `SEED` (mặc định 2026) ⇒ **tất định** (đã kiểm: 2 lần chạy cho cùng dấu vân tay dữ liệu).
 - 300 SP (6 danh mục, texture sinh theo loại), 120 khách (70% lẻ), 400 đơn trong 6 tháng (phân bố trạng thái thực tế, giao dịch khớp trạng thái, có giao dịch thất bại), 250 lead, 80 báo giá, 14 dự án. Quy mô đơn hợp lý (AOV ~85 triệu, ~4 tỷ/tháng).
 - Tên ghép họ + đệm + tên, SĐT `09…` sinh từ chỉ số, email `@example.com`, thương hiệu "Thương hiệu A…" (không dùng tên hãng thật).
 - Đơn mẫu tạo với `context.skipEffects` (không trừ kho, không gửi email), lead với `skipNotify`.
 - Chặn khi `NODE_ENV=production` trừ khi `ALLOW_FAKE_DATA=1` (bản demo). Chạy lại: bỏ qua nếu đã có SKU `GH-L…`.
-- Khi có Excel sản phẩm thật: viết `src/seed/import-excel.ts` map cột → products (và variants), idempotent theo SKU.
+- Khi có Excel sản phẩm thật: viết `src/payload/seed/import-excel.ts` map cột → products (và variants), idempotent theo SKU.
 
 ## Lộ trình SQLite → PostgreSQL
 1. Thêm `@payloadcms/db-postgres`, chọn adapter theo env: `DATABASE_URL.startsWith('postgres')`.
@@ -95,7 +95,7 @@ Mục tiêu: đủ lớn để test hiệu năng lọc/phân trang/báo cáo, **
 
 ## Kiểm tra nhanh trên SQLite
 ```bash
-cd web && sqlite3 greenhabitat.db ".tables"
-sqlite3 greenhabitat.db "select code,status,total,paid_amount from orders order by created_at desc limit 10;"
+sqlite3 data/greenhabitat.db ".tables"
+sqlite3 data/greenhabitat.db "select code,status,total,paid_amount from orders order by created_at desc limit 10;"
 ```
 Luôn **sao lưu file .db** trước khi chạy thử luồng ghi dữ liệu và khôi phục sau đó (dừng server trước khi copy để tránh mất dữ liệu trong WAL).

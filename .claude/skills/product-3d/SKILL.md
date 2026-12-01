@@ -16,11 +16,11 @@ Khách mua vật liệu cần **thấy vật liệu trong không gian**: gạch/
 ## Đã hiện thực (12/2026)
 ```
 products: model3d (.glb) · arModel (.usdz) · layout (straight|offset|herringbone)   ← migration 20261130_191134
-lib/three/surface.ts        HÀM THUẦN + test: parseTileSize ("60×60 cm", "1900×190×14 mm"…), finishPBR,
+features/viewer-3d/surface.ts        HÀM THUẦN + test: parseTileSize ("60×60 cm", "1900×190×14 mm"…), finishPBR,
                             defaultLayout, layoutTiles (thẳng / so le / xương cá chuẩn), fixtureKindOf, tilesPerM2
-components/three/parts.tsx  useSourceImage, useTileTexture (canvas: ảnh nguồn + ron, repeat theo kích thước thật),
+features/viewer-3d/parts.tsx  useSourceImage, useTileTexture (canvas: ảnh nguồn + ron, repeat theo kích thước thật),
                             TiledPlane, Herringbone (InstancedMesh + clipping), SampleTile, Fixture (lavabo/bồn cầu/vòi lathe)
-components/three/Viewer3D   Canvas R3F (frameloop="demand", dpr ≤ 1.75, ACES), chế độ Tấm mẫu · Lát 3×3 m · Trong phòng
+features/viewer-3d/Viewer3D   Canvas R3F (frameloop="demand", dpr ≤ 1.75, ACES), chế độ Tấm mẫu · Lát 3×3 m · Trong phòng
                             (sàn/tường), chọn kiểu lát & bề mặt; có model3d ⇒ <model-viewer> + AR; không WebGL ⇒ fallback
 ProductDetail → Gallery     nút "3D" khi SP có kích thước / là thiết bị vệ sinh / có model3d; Viewer3D qua next/dynamic ssr:false
 types/model-viewer.d.ts     khai báo JSX cho <model-viewer>
@@ -42,7 +42,7 @@ types/model-viewer.d.ts     khai báo JSX cho <model-viewer>
 1. Nguồn: model hãng (STEP/FBX/OBJ/GLB) → Blender: gộp mesh, áp vật liệu PBR (sứ: `roughness 0.15–0.3`, kim loại mạ: `metalness 1, roughness 0.2–0.35`), đặt gốc tọa độ ở đáy, đơn vị mét, mặt trước hướng +Z.
 2. Xuất GLB → tối ưu: `npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp` (hoặc KTX2). **Ngân sách:** ≤ 1,5 MB/model, ≤ 50k tam giác, texture ≤ 2048px.
 3. AR iOS: xuất `.usdz` (Reality Converter / Blender USD) – `model-viewer` tham số `ios-src`.
-4. Upload vào Media (thêm mimeType `model/gltf-binary`, `model/vnd.usdz+zip` vào `collections/Media.ts`) và gán `model3d`/`arModel`. Production nên để trên R2/S3 + CDN, header `Cache-Control: immutable`.
+4. Upload vào Media (thêm mimeType `model/gltf-binary`, `model/vnd.usdz+zip` vào `payload/collections/Media.ts`) và gán `model3d`/`arModel`. Production nên để trên R2/S3 + CDN, header `Cache-Control: immutable`.
 5. Poster: render ảnh PNG từ model làm `poster` (LCP & khi chưa tải 3D).
 
 ## Room visualizer – bước tiếp

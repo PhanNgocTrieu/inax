@@ -27,4 +27,4 @@ Nếu lỡ thêm và **chưa push**: `git commit --amend` để xóa dòng đó.
 - Commit message **tiếng Việt**: dòng đầu ≤ 72 ký tự, mô tả việc đã làm; thân liệt kê thay đổi chính theo file/khu vực.
 - Merge vào `main` ưu tiên fast-forward (`git merge --ff-only`); không force push `main`.
 - Không commit: `.env*` (trừ `.env.example`), `*.db`, `node_modules/`, `.claude/settings.local.json`, `.claude/launch.json`, file chứa khóa cổng thanh toán.
-- Đổi schema Payload ⇒ commit kèm file trong `web/src/migrations/` và `web/src/payload-types.ts`.
+- Đổi schema Payload ⇒ commit kèm file trong `src/payload/migrations/` và `src/payload-types.ts`.

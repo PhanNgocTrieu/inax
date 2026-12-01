@@ -1,6 +1,6 @@
 ---
 name: payments
-description: Tích hợp thanh toán Việt Nam cho GreenHabitat – VNPAY (ATM/QR/thẻ quốc tế), MoMo, ZaloPay, chuyển khoản VietQR + webhook SePay, đặt cọc, COD và cổng mô phỏng. Dùng khi sửa lib/payments/*, các route IPN/return/callback, recordPayment, hoặc chuẩn bị chạy cổng thật.
+description: Tích hợp thanh toán Việt Nam cho GreenHabitat – VNPAY (ATM/QR/thẻ quốc tế), MoMo, ZaloPay, chuyển khoản VietQR + webhook SePay, đặt cọc, COD và cổng mô phỏng. Dùng khi sửa features/payments/gateways/*, các route IPN/return/callback, recordPayment, hoặc chuẩn bị chạy cổng thật.
 ---
 
 # Payments – GreenHabitat
@@ -16,7 +16,7 @@ description: Tích hợp thanh toán Việt Nam cho GreenHabitat – VNPAY (ATM/
 | `cod` | Không | Sales xác nhận (`pending_confirm`) | — |
 | mô phỏng | `/thanh-toan/mo-phong` khi thiếu khóa và `mockAllowed()` (dev, hoặc `PAYMENT_MOCK=1`) | `POST /api/shop/mock-pay` (cần `accessToken`) | — |
 
-Tất cả đều đi qua `recordPayment()` trong `lib/shop.ts` (idempotent theo `provider + transactionId`).
+Tất cả đều đi qua `recordPayment()` trong `features/{checkout/priceCart,orders/service,payments/ledger}.ts` (idempotent theo `provider + transactionId`).
 
 ## Biến môi trường
 `VNPAY_TMN_CODE, VNPAY_HASH_SECRET, VNPAY_URL` · `MOMO_PARTNER_CODE, MOMO_ACCESS_KEY, MOMO_SECRET_KEY, MOMO_ENDPOINT` · `ZALOPAY_APP_ID, ZALOPAY_KEY1, ZALOPAY_KEY2, ZALOPAY_ENDPOINT` · `SEPAY_API_KEY` · `PAYMENT_MOCK` · `NEXT_PUBLIC_SITE_URL` (dựng return/IPN URL – **phải đúng domain công khai**, có lúc build).
@@ -25,7 +25,7 @@ Tài khoản nhận tiền VietQR nhập ở **/admin → Cài đặt website �
 ## Đã xử lý (12/2026)
 - ✅ Sổ cái `payments` (unique `provider:transactionId`), `paidAmount` tính lại từ sổ cái ⇒ an toàn khi IPN và return đến đồng thời.
 - ✅ IPN và return URL của VNPAY/MoMo/ZaloPay đều truyền `expectedAmount = amountDue` vào `recordPayment` (lệch ⇒ `amount_mismatch`, không ghi nhận).
-- ✅ So chữ ký bằng `safeEqual` (`lib/payments/sig.ts`, timingSafeEqual); khóa rỗng ⇒ chữ ký luôn sai.
+- ✅ So chữ ký bằng `safeEqual` (`features/payments/gateways/sig.ts`, timingSafeEqual); khóa rỗng ⇒ chữ ký luôn sai.
 - ✅ ZaloPay: `return_code 2` khi trùng/không thấy đơn, JSON hỏng ⇒ không hợp lệ. MoMo/ZaloPay tạo giao dịch với `amountDue`.
 - ✅ SePay: so API key constant-time, cộng dồn chuyển thiếu (đơn giữ "chờ thanh toán" đến khi đủ), bỏ qua giao dịch 0đ/không mã đơn.
 - ✅ Cổng chưa cấu hình khóa ⇒ ẩn khỏi checkout và không tạo đơn (production); dev/demo dùng cổng mô phỏng.
@@ -46,7 +46,7 @@ Tài khoản nhận tiền VietQR nhập ở **/admin → Cài đặt website �
 
 ## Test
 ```bash
-cd web && NODE_OPTIONS=--no-deprecation ./node_modules/.bin/vitest run --config ./vitest.config.mts tests/int/payments.int.spec.ts
+NODE_OPTIONS=--no-deprecation ./node_modules/.bin/vitest run --config ./vitest.config.mts tests/unit/payment-gateways.test.ts
 ```
 Đang có: `payments.int.spec.ts` (chữ ký 3 cổng) + `sales.int.spec.ts` (recordPayment idempotent khi gọi đồng thời, số tiền lệch, cọc → trả nốt, kho/coupon theo trạng thái). Kịch bản curl (webhook sai key 401, trùng id, chuyển thiếu rồi đủ) trong skill `qa-testing`.
 Thử luồng không cần khóa: đặt đơn VNPAY ở dev → cổng mô phỏng → "Thanh toán thành công" → trang đơn hiển thị "Đã thanh toán".
