@@ -1,6 +1,6 @@
-import { Crumbs } from '@/components/Crumbs'
-import { fmt } from '@/components/format'
-import { getSettings } from '@/lib/data'
+import { Crumbs } from '@/components/ui/Crumbs'
+import { fmt } from '@/lib/format'
+import { getSettings } from '@/lib/settings'
 
 export const revalidate = 60
 export const metadata = { title: 'Chính sách & Hỗ trợ' }

@@ -1,5 +1,5 @@
-import { Crumbs } from '@/components/Crumbs'
-import { Icon } from '@/components/Sprite'
+import { Crumbs } from '@/components/ui/Crumbs'
+import { Icon } from '@/components/ui/Sprite'
 
 export const metadata = { title: 'Tra cứu đơn hàng' }
 

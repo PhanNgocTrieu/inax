@@ -30,7 +30,7 @@ const eslintConfig = [
             'data/',
             'playwright-report/',
             'test-results/',
-            'src/migrations/',
+            'src/payload/migrations/',
             'src/app/(payload)/admin/importMap.js',
             'src/payload-types.ts',
             'src/payload-generated-schema.ts',

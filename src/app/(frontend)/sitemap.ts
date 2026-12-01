@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
-import { getCategories, getProducts, getProjects } from '@/lib/data'
+import { getCategories, getProducts } from '@/features/catalog/queries'
+import { getProjects } from '@/features/projects/queries'
 
 export const revalidate = 3600
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

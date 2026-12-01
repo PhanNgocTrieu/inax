@@ -1,6 +1,6 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { limited } from '../api/shop/_util'
+import { limited } from '@/lib/http'
 
 export async function GET(req: Request) {
     const u = new URL(req.url)

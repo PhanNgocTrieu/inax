@@ -16,8 +16,8 @@
         "test": "pnpm run test:int && pnpm run test:e2e",
         "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test",
         "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
-        "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/index.ts",
-        "seed:large": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/large.ts"
+        "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/payload/seed/index.ts",
+        "seed:large": "cross-env NODE_OPTIONS=--no-deprecation payload run src/payload/seed/large.ts"
     },
     "dependencies": {
         "@google/model-viewer": "4.4.0",

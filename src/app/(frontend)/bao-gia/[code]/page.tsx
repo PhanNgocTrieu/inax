@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation'
-import { Crumbs } from '@/components/Crumbs'
-import { fmt, num } from '@/components/format'
-import { QuoteAccept } from '@/components/QuoteAccept'
-import { payloadClient } from '@/lib/data'
-import { depositAmount } from '@/lib/pricing'
+import { Crumbs } from '@/components/ui/Crumbs'
+import { fmt, num } from '@/lib/format'
+import { QuoteAccept } from '@/features/quotes/QuoteAccept'
+import { payloadClient } from '@/lib/payload'
+import { depositAmount } from '@/features/checkout/pricing'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Báo giá', robots: { index: false } }

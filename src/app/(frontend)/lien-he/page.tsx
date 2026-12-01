@@ -1,7 +1,7 @@
-import { Crumbs } from '@/components/Crumbs'
-import { ContactForm } from '@/components/Forms'
-import { Icon } from '@/components/Sprite'
-import { getSettings } from '@/lib/data'
+import { Crumbs } from '@/components/ui/Crumbs'
+import { ContactForm } from '@/features/leads/Forms'
+import { Icon } from '@/components/ui/Sprite'
+import { getSettings } from '@/lib/settings'
 
 export const revalidate = 60
 export const metadata = {

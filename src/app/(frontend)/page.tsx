@@ -1,10 +1,12 @@
 import Link from 'next/link'
-import { HomeTabs } from '@/components/ProductCard'
-import { QuoteButton } from '@/components/QuoteModal'
-import { Icon } from '@/components/Sprite'
-import { ProjectCard } from '@/components/ProjectCard'
-import { ROOMS } from '@/lib/constants'
-import { getCategories, getHomeData, getProjects, getSettings } from '@/lib/data'
+import { HomeTabs } from '@/features/catalog/ProductCard'
+import { QuoteButton } from '@/features/leads/QuoteModal'
+import { Icon } from '@/components/ui/Sprite'
+import { ProjectCard } from '@/features/projects/ProjectCard'
+import { ROOMS } from '@/config/constants'
+import { getCategories, getHomeData } from '@/features/catalog/queries'
+import { getProjects } from '@/features/projects/queries'
+import { getSettings } from '@/lib/settings'
 import { bgImage, texture, type TexSpec } from '@/lib/texture'
 
 export const revalidate = 60

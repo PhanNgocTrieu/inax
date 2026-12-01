@@ -8,21 +8,21 @@ import sharp from 'sharp'
 import { vi } from '@payloadcms/translations/languages/vi'
 import { en } from '@payloadcms/translations/languages/en'
 
-import { Users } from './collections/Users'
-import { Media } from './collections/Media'
-import { Categories } from './collections/Categories'
-import { Products } from './collections/Products'
-import { Projects } from './collections/Projects'
-import { Orders } from './collections/Orders'
-import { Requests } from './collections/Requests'
-import { Coupons } from './collections/Coupons'
-import { Customers } from './collections/Customers'
-import { InventoryMovements } from './collections/InventoryMovements'
-import { Payments } from './collections/Payments'
-import { Quotes } from './collections/Quotes'
-import { Settings } from './globals/Settings'
-import { migrations } from './migrations'
-import { seed } from './seed/seed'
+import { Users } from './payload/collections/Users'
+import { Media } from './payload/collections/Media'
+import { Categories } from './payload/collections/Categories'
+import { Products } from './payload/collections/Products'
+import { Projects } from './payload/collections/Projects'
+import { Orders } from './payload/collections/Orders'
+import { Requests } from './payload/collections/Requests'
+import { Coupons } from './payload/collections/Coupons'
+import { Customers } from './payload/collections/Customers'
+import { InventoryMovements } from './payload/collections/InventoryMovements'
+import { Payments } from './payload/collections/Payments'
+import { Quotes } from './payload/collections/Quotes'
+import { Settings } from './payload/globals/Settings'
+import { migrations } from './payload/migrations'
+import { seed } from './payload/seed/seed'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -33,7 +33,7 @@ export default buildConfig({
         user: Users.slug,
         importMap: { baseDir: path.resolve(dirname) },
         meta: { titleSuffix: ' – GreenHabitat Admin' },
-        components: { beforeDashboard: ['/components/admin/SalesDashboard#SalesDashboard'] },
+        components: { beforeDashboard: ['/payload/admin/SalesDashboard#SalesDashboard'] },
     },
     i18n: { supportedLanguages: { vi, en }, fallbackLanguage: 'vi' },
     collections: [
@@ -54,10 +54,11 @@ export default buildConfig({
     editor: lexicalEditor(),
     secret: process.env.PAYLOAD_SECRET || '',
     typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
-    // SQLite. Dev syncs the schema automatically; production runs the migrations in src/migrations on startup.
+    // SQLite. Dev syncs the schema automatically; production runs the migrations in src/payload/migrations on startup.
     // After changing a collection/field: `pnpm payload migrate:create <name>`.
     db: sqliteAdapter({
         client: { url: process.env.DATABASE_URL || '' },
+        migrationDir: path.resolve(dirname, 'payload/migrations'),
         prodMigrations: migrations,
     }),
     // Demo: SEED_ON_INIT=1 => load sample data automatically when the DB is empty.

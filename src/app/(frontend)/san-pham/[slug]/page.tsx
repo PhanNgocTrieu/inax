@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { Crumbs } from '@/components/Crumbs'
-import { fmt } from '@/components/format'
-import { ProductCard } from '@/components/ProductCard'
-import { Accordion, BuyBox, Gallery } from '@/components/ProductDetail'
-import { Icon } from '@/components/Sprite'
-import { ROOMS } from '@/lib/constants'
-import { getCategories, getProduct, getProducts } from '@/lib/data'
+import { Crumbs } from '@/components/ui/Crumbs'
+import { fmt } from '@/lib/format'
+import { ProductCard } from '@/features/catalog/ProductCard'
+import { Accordion, BuyBox, Gallery } from '@/features/catalog/ProductDetail'
+import { Icon } from '@/components/ui/Sprite'
+import { ROOMS } from '@/config/constants'
+import { getCategories, getProduct, getProducts } from '@/features/catalog/queries'
 
 export const revalidate = 60
 type P = Promise<{ slug: string }>

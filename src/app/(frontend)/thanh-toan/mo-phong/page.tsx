@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { fmt } from '@/components/format'
-import { MockGateway } from '@/components/OrderClient'
-import { PAY_INFO } from '@/lib/constants'
+import { fmt } from '@/lib/format'
+import { MockGateway } from '@/features/orders/OrderClient'
+import { PAY_INFO } from '@/features/payments/methods'
 
 export const metadata = { title: 'Cổng thanh toán (mô phỏng)', robots: { index: false } }
 

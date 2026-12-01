@@ -1,5 +1,5 @@
-import { Crumbs } from '@/components/Crumbs'
-import { Favorites } from '@/components/Favorites'
+import { Crumbs } from '@/components/ui/Crumbs'
+import { Favorites } from '@/features/catalog/Favorites'
 
 export const metadata = { title: 'Sản phẩm yêu thích', robots: { index: false } }
 

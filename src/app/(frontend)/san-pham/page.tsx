@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Catalog } from '@/components/Catalog'
-import { Crumbs } from '@/components/Crumbs'
-import { ROOMS } from '@/lib/constants'
-import { getCatalogPage, getCategories, parseCatalogQuery } from '@/lib/data'
+import { Catalog } from '@/features/catalog/Catalog'
+import { Crumbs } from '@/components/ui/Crumbs'
+import { ROOMS } from '@/config/constants'
+import { getCatalogPage, getCategories, parseCatalogQuery } from '@/features/catalog/queries'
 import { bgImage, texture } from '@/lib/texture'
 
 type SP = Promise<Record<string, string | string[] | undefined>>

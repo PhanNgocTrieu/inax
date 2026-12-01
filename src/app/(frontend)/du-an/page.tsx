@@ -1,8 +1,8 @@
-import { Crumbs } from '@/components/Crumbs'
-import { ProjectCard } from '@/components/ProjectCard'
-import { QuoteButton } from '@/components/QuoteModal'
-import { Icon } from '@/components/Sprite'
-import { getProjects } from '@/lib/data'
+import { Crumbs } from '@/components/ui/Crumbs'
+import { ProjectCard } from '@/features/projects/ProjectCard'
+import { QuoteButton } from '@/features/leads/QuoteModal'
+import { Icon } from '@/components/ui/Sprite'
+import { getProjects } from '@/features/projects/queries'
 import { bgImage } from '@/lib/texture'
 
 export const revalidate = 60

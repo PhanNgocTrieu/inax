@@ -1,6 +1,6 @@
-import { Crumbs } from '@/components/Crumbs'
-import { Icon } from '@/components/Sprite'
-import { getSettings } from '@/lib/data'
+import { Crumbs } from '@/components/ui/Crumbs'
+import { Icon } from '@/components/ui/Sprite'
+import { getSettings } from '@/lib/settings'
 import { texture } from '@/lib/texture'
 
 export const revalidate = 60

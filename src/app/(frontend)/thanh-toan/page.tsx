@@ -1,5 +1,5 @@
-import { Checkout } from '@/components/Checkout'
-import { Crumbs } from '@/components/Crumbs'
+import { Checkout } from '@/features/checkout/Checkout'
+import { Crumbs } from '@/components/ui/Crumbs'
 export const metadata = { title: 'Thanh toán', robots: { index: false } }
 export default function Page() {
     return (
