@@ -3,7 +3,7 @@ allowBuilds:
     sharp: true
     unrs-resolver: true
     workerd: true
-# Ép bản đã vá cho thư viện con của Payload (xem skill devops – Nâng cấp phụ thuộc)
+# Force patched versions of Payload sub-dependencies (see the devops skill – Dependencies)
 overrides:
     dompurify@<3.4.17: 3.4.17
     happy-dom@<21.0.4: ^21.0.4

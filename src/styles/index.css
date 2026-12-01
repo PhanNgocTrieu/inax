@@ -1,0 +1,22 @@
+/*
+ * Global stylesheet for the customer site (imported by app/(frontend)/layout.tsx).
+ * Files are imported in cascade order – later files may override earlier ones,
+ * so keep responsive.css after the component files it adjusts.
+ */
+@import './base.css'; /* Design tokens, reset, typography, buttons */
+@import './header.css'; /* Top bar, header, mega menu */
+@import './home.css'; /* Sections, hero, trust bar, category cards, rooms, tabs */
+@import './product-card.css'; /* Product cards (home, catalog, favorites) */
+@import './content.css'; /* Editorial, steps, projects, brands, showroom */
+@import './footer.css'; /* Footer, floating contact */
+@import './catalog.css'; /* Page header / breadcrumb, catalog listing */
+@import './product-detail.css'; /* Product detail page */
+@import './overlays.css'; /* Drawers, modals, overlays */
+@import './cart-checkout.css'; /* Cart & checkout pages */
+@import './pages.css'; /* About, contact / account, reveal animation */
+@import './responsive.css'; /* Responsive breakpoints for all of the above */
+@import './mobile.css'; /* Mobile header & sticky checkout bar */
+@import './project-detail.css'; /* Project detail page */
+@import './quote.css'; /* B2B quote page */
+@import './listing.css'; /* Active filters, compact pagination */
+@import './viewer-3d.css'; /* 3D viewer */

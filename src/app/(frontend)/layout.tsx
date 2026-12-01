@@ -8,7 +8,7 @@ import { Providers } from '@/components/layout/Providers'
 import { Sprite } from '@/components/ui/Sprite'
 import { getCategories } from '@/features/catalog/queries'
 import { getSettings, publicSettings } from '@/lib/settings'
-import './globals.css'
+import '@/styles/index.css'
 
 const display = Fraunces({
     subsets: ['latin', 'vietnamese'],

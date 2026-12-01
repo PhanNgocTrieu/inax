@@ -1,0 +1,307 @@
+/* ---------- Drawers & overlays ---------- */
+.scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 20, 16, 0.45);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s;
+    z-index: 80;
+}
+.scrim.is-on {
+    opacity: 1;
+    visibility: visible;
+}
+.drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: min(440px, 100%);
+    background: var(--bg);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.4s var(--ease);
+}
+.drawer--right {
+    right: 0;
+    transform: translateX(100%);
+}
+.drawer--left {
+    left: 0;
+    transform: translateX(-100%);
+    width: min(360px, 88%);
+}
+.drawer.is-open {
+    transform: none;
+}
+.drawer__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--line);
+}
+.drawer__head h3 {
+    font-family: var(--f-display);
+    font-size: 24px;
+}
+.drawer__body {
+    flex: 1;
+    overflow: auto;
+    padding: 8px 24px;
+}
+.drawer__foot {
+    padding: 20px 24px 24px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+}
+.free-ship {
+    font-size: 13px;
+    padding: 14px 24px;
+    background: var(--green-soft);
+}
+.free-ship .bar {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(29, 58, 48, 0.15);
+    margin-top: 8px;
+    overflow: hidden;
+}
+.free-ship .bar i {
+    display: block;
+    height: 100%;
+    background: var(--green);
+    transition: width 0.4s var(--ease);
+}
+.line-item {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 14px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+}
+.line-item__img {
+    aspect-ratio: 1;
+    border-radius: var(--r-sm);
+    background-size: cover;
+    background-position: center;
+}
+.line-item__name {
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.35;
+}
+.line-item__var {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 2px 0 10px;
+}
+.line-item__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.line-item .rm {
+    color: var(--muted);
+    font-size: 12px;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    margin-top: 8px;
+}
+.line-item .rm:hover {
+    color: var(--danger);
+}
+.sum-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    padding: 6px 0;
+}
+.sum-row--total {
+    font-size: 18px;
+    font-weight: 600;
+    padding-top: 14px;
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+}
+.mnav {
+    padding: 8px 24px;
+}
+.mnav a {
+    display: flex;
+    justify-content: space-between;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 17px;
+}
+.mnav .sub a {
+    font-size: 15px;
+    padding: 12px 0 12px 14px;
+    color: var(--ink-2);
+}
+
+.search-overlay {
+    position: fixed;
+    inset: 0 0 auto 0;
+    background: var(--bg);
+    z-index: 95;
+    transform: translateY(-100%);
+    transition: transform 0.4s var(--ease);
+    box-shadow: var(--shadow-lg);
+    max-height: 90vh;
+    overflow: auto;
+}
+.search-overlay.is-open {
+    transform: none;
+}
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1.5px solid var(--ink);
+    padding: 8px 0;
+    margin-top: 32px;
+}
+.search-box svg {
+    width: 26px;
+    height: 26px;
+}
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--f-display);
+    font-size: clamp(22px, 3vw, 36px);
+    outline: none;
+}
+.search-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+    padding: 24px 0 40px;
+}
+.sr-item {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 10px;
+    border-radius: var(--r);
+}
+.sr-item:hover {
+    background: var(--surface);
+}
+.sr-item .t {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--r-sm);
+    background-size: cover;
+    flex: none;
+}
+.search-hints {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 20px 0 40px;
+    align-items: center;
+}
+
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    place-items: center;
+    padding: 16px;
+    background: rgba(12, 20, 16, 0.5);
+}
+.modal.is-open {
+    display: grid;
+}
+.modal__box {
+    background: var(--bg);
+    width: min(720px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-lg);
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    animation: pop 0.35s var(--ease);
+}
+@keyframes pop {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+    }
+}
+.modal__side {
+    background-size: cover;
+    position: relative;
+    color: #fff;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+.modal__side::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent, rgba(12, 28, 22, 0.85));
+}
+.modal__side > * {
+    position: relative;
+}
+.modal__side h3 {
+    font-family: var(--f-display);
+    font-size: 26px;
+    margin-top: 6px;
+}
+.modal__main {
+    padding: 32px;
+    position: relative;
+}
+.modal__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+}
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+.form-grid .full {
+    grid-column: 1 / -1;
+}
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translate(-50%, 20px);
+    background: var(--ink);
+    color: #fff;
+    padding: 14px 20px;
+    border-radius: 99px;
+    font-size: 14px;
+    z-index: 120;
+    opacity: 0;
+    transition: all 0.35s var(--ease);
+    pointer-events: none;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    max-width: calc(100% - 32px);
+}
+.toast.is-on {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+.toast .ic {
+    color: #9fd3b4;
+}

@@ -1,0 +1,12 @@
+/* Listing: active filter state, compact pagination */
+.p-grid.is-pending {
+    opacity: 0.55;
+    transition: opacity 0.2s;
+    pointer-events: none;
+}
+.pagination__gap {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    color: var(--muted);
+}

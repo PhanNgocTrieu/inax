@@ -1,0 +1,131 @@
+/* ===================== Additions 12/2026 ===================== */
+/* Header: mobile topbar, Spaces menu, mobile menu labels */
+.topbar .only-mobile {
+    display: none;
+}
+.mega__inner--rooms {
+    grid-template-columns: repeat(4, 1fr);
+}
+.mega__room {
+    display: grid;
+    gap: 6px;
+    padding: 12px;
+    border-radius: var(--r);
+    transition: background 0.2s;
+}
+.mega__room:hover,
+.mega__cat:focus-visible,
+.mega__room:focus-visible {
+    background: var(--bg);
+}
+.mega__room .thumb {
+    aspect-ratio: 16/10;
+    border-radius: var(--r-sm);
+    background-size: cover;
+    background-position: center;
+    margin-bottom: 6px;
+}
+.mega__room b {
+    font-weight: 500;
+}
+.mega__room span {
+    font-size: 13px;
+    color: var(--muted);
+}
+.mnav__label {
+    display: block;
+    padding: 18px 0 4px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--clay);
+}
+.qty--sm input {
+    width: 58px;
+}
+:focus-visible {
+    outline: 2px solid var(--clay);
+    outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+    .topbar .only-mobile {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .topbar__right:empty {
+        display: none;
+    }
+}
+
+/* Checkout: payment groups + sticky bottom order bar (mobile) */
+.pay-group + .pay-group {
+    margin-top: 18px;
+}
+.pay-group__title {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+.co-sticky {
+    display: none;
+}
+.filters__foot {
+    display: grid;
+    gap: 8px;
+    padding-top: 20px;
+}
+.buy__hint {
+    font-size: 13px;
+    margin-top: 8px;
+}
+@media (max-width: 1024px) {
+    .co-sticky {
+        display: flex;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 70;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+        background: var(--surface);
+        border-top: 1px solid var(--line);
+        box-shadow: 0 -8px 24px rgba(24, 32, 28, 0.08);
+    }
+    .co-sticky > div {
+        display: grid;
+        line-height: 1.25;
+    }
+    .co-sticky span {
+        font-size: 12px;
+    }
+    .co-sticky b {
+        font-size: 18px;
+    }
+    .co-sticky small {
+        font-size: 12px;
+        color: var(--clay);
+    }
+    .co-sticky .btn {
+        flex: none;
+        min-width: 150px;
+    }
+    body:has(.co-sticky) .fab {
+        bottom: 92px;
+    }
+    .filters__foot {
+        position: sticky;
+        bottom: 0;
+        background: var(--surface);
+        padding-bottom: 16px;
+    }
+}

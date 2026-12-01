@@ -1,0 +1,137 @@
+/* ---------- Footer ---------- */
+.footer {
+    background: #12251e;
+    color: #a9b8af;
+    padding-top: 72px;
+    font-size: 14px;
+}
+.footer__cta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 32px;
+    padding-bottom: 56px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    flex-wrap: wrap;
+}
+.footer__cta h3 {
+    font-family: var(--f-display);
+    color: #fff;
+    font-size: clamp(24px, 2.6vw, 34px);
+    margin-top: 10px;
+    max-width: 24ch;
+}
+.newsletter {
+    display: flex;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.07);
+    padding: 6px;
+    border-radius: 99px;
+    width: min(460px, 100%);
+}
+.newsletter input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    padding: 0 18px;
+    color: #fff;
+    outline: none;
+}
+.newsletter input::placeholder {
+    color: #8ea097;
+}
+.footer__grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr 1fr 1.4fr;
+    gap: 40px;
+    padding: 56px 0;
+}
+.footer__brand p {
+    margin-top: 20px;
+    max-width: 36ch;
+    line-height: 1.7;
+}
+.footer h4 {
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+.footer ul {
+    display: grid;
+    gap: 10px;
+}
+.footer a:hover {
+    color: #fff;
+}
+.footer__contact p {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.footer__contact .ic {
+    margin-top: 3px;
+    color: #cfe0d5;
+}
+.footer__bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 24px 0 32px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12.5px;
+    flex-wrap: wrap;
+}
+.footer__bottom b {
+    color: #d8e2dc;
+    font-weight: 600;
+}
+.paylogos {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.paylogos span {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e0e8e3;
+}
+
+/* ---------- Floating contact ---------- */
+.fab {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 40;
+    display: grid;
+    gap: 10px;
+}
+.fab__btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--green);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s;
+}
+.fab__btn svg {
+    width: 22px;
+    height: 22px;
+}
+.fab__btn:hover {
+    transform: scale(1.06);
+}
+.fab__btn--zalo {
+    background: #0068ff;
+    font-weight: 700;
+    font-size: 13px;
+}
