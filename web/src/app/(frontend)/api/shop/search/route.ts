@@ -1,9 +1,19 @@
 import { searchProducts } from '@/lib/data'
 import { json } from '../_util'
 
-/** Tìm sản phẩm không phân biệt dấu: "gach", "gạch", "terrazzo 60", SKU… */
+/** Accent-insensitive product search: "gach", "gạch", "terrazzo 60", SKU… */
 export async function GET(req: Request) {
-  const q = (new URL(req.url).searchParams.get('q') || '').slice(0, 80)
-  const hits = await searchProducts(q, 12)
-  return json({ docs: hits.map((p) => ({ slug: p.slug, name: p.name, price: p.price, unit: p.unit, img: p.img, tex: p.tex, cat: p.cat.name })) })
+    const q = (new URL(req.url).searchParams.get('q') || '').slice(0, 80)
+    const hits = await searchProducts(q, 12)
+    return json({
+        docs: hits.map((p) => ({
+            slug: p.slug,
+            name: p.name,
+            price: p.price,
+            unit: p.unit,
+            img: p.img,
+            tex: p.tex,
+            cat: p.cat.name,
+        })),
+    })
 }

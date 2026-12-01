@@ -27,11 +27,31 @@ const SYMBOLS = `
     <symbol id="i-leaf" viewBox="0 0 32 32"><path d="M6 26C6 14 14 6 27 5c-1 13-9 21-21 21Z" fill="currentColor"/><path d="M6 26 18 14" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></symbol>
   `
 
-/** Bộ icon SVG dùng chung – tham chiếu bằng <Icon name="..." /> */
+/** Shared SVG icon set – referenced via <Icon name="..." /> */
 export function Sprite() {
-  return <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: SYMBOLS }} />
+    return (
+        <svg
+            width="0"
+            height="0"
+            style={{ position: 'absolute' }}
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: SYMBOLS }}
+        />
+    )
 }
 
-export function Icon({ name, className = 'ic', style }: { name: string; className?: string; style?: React.CSSProperties }) {
-  return <svg className={className || undefined} style={style} aria-hidden="true"><use href={`#i-${name}`} /></svg>
+export function Icon({
+    name,
+    className = 'ic',
+    style,
+}: {
+    name: string
+    className?: string
+    style?: React.CSSProperties
+}) {
+    return (
+        <svg className={className || undefined} style={style} aria-hidden="true">
+            <use href={`#i-${name}`} />
+        </svg>
+    )
 }

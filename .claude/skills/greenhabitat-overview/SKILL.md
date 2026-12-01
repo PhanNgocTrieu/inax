@@ -67,13 +67,13 @@ web/
 ```
 
 ## Quy ước chung
-- **Ngôn ngữ:** UI, label admin, thông báo lỗi, comment → **tiếng Việt**. Tên biến/hàm → tiếng Anh. URL → tiếng Việt không dấu (`/san-pham`, `/thanh-toan`).
+- **Ngôn ngữ:** UI, label admin, thông báo lỗi → **tiếng Việt**. Comment trong mã nguồn (TS/JS, CSS, Dockerfile, .env, shell) và tên biến/hàm → **tiếng Anh**. URL → tiếng Việt không dấu (`/san-pham`, `/thanh-toan`).
 - **Tiền:** số nguyên VND, đã gồm VAT. Format bằng `fmt()` (`components/format.ts` hoặc `lib/shop.ts`). Không dùng float cho tiền; số lượng (m²) làm tròn 2 chữ số.
 - **Giá luôn tính lại phía server** (`priceCart`). Không bao giờ tin giá/tổng từ trình duyệt.
 - **Truy cập dữ liệu nội bộ** từ route handler dùng `overrideAccess: true` → phải tự kiểm tra quyền/token trong handler.
 - **Đổi schema** (collection/field) ⇒ `pnpm payload migrate:create <tên>` + `pnpm generate:types` và commit cả hai.
 - **Không sửa** `src/payload-types.ts`, `src/app/(payload)/admin/importMap.js` bằng tay (sinh tự động).
-- Prettier: `web/.prettierrc.json`. Typecheck `./node_modules/.bin/tsc --noEmit` và `pnpm lint` đều sạch (1 cảnh báo cũ ở `lib/texture.ts`).
+- Định dạng: **thụt lề 4 dấu cách** cho mọi file (`.prettierrc.json` + `.editorconfig` ở gốc repo, `.vscode/settings.json` đặt tabSize 4). Format: `web/node_modules/.bin/prettier --write <file>` (bỏ qua file sinh tự động trong `.prettierignore`). Comment `eslint-disable-next-line` trong JSX phải nằm ngay trên dòng cần tắt, kiểm tra lại sau khi format. Typecheck `./node_modules/.bin/tsc --noEmit` và `pnpm lint` đều sạch (1 cảnh báo cũ ở `lib/texture.ts`).
 - React Compiler lint đang bật: không setState đồng bộ trong effect, không tạo component trong render, không sửa giá trị trả về từ hook, không gọi `Date.now()` trong thân component.
 - Commit theo skill `git` (đứng tên pntrieu, không ghi attribution Claude).
 

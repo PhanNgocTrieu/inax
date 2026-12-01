@@ -6,12 +6,13 @@ import { LIMITS, rateLimit, tooMany } from '@/lib/rateLimit'
 
 export const getP = () => getPayload({ config })
 export const json = (data: unknown, status = 200) => Response.json(data, { status })
-export const orderUrl = (base: string, code: string, token?: string | null) => `${base}/dat-hang/${code}${token ? `?t=${token}` : ''}`
+export const orderUrl = (base: string, code: string, token?: string | null) =>
+    `${base}/dat-hang/${code}${token ? `?t=${token}` : ''}`
 export const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
-/** Trả Response 429 nếu vượt giới hạn, ngược lại null */
+/** Returns a 429 Response when the limit is exceeded, otherwise null */
 export function limited(req: Request, kind: keyof typeof LIMITS) {
-  const [n, ms] = LIMITS[kind]
-  const r = rateLimit(`${kind}:${clientIp(req)}`, n, ms)
-  return r.ok ? null : tooMany(r.retryAfter)
+    const [n, ms] = LIMITS[kind]
+    const r = rateLimit(`${kind}:${clientIp(req)}`, n, ms)
+    return r.ok ? null : tooMany(r.retryAfter)
 }

@@ -81,3 +81,23 @@
   - Chưa làm (ngoài phạm vi đợt này): biến thể giá riêng, vùng vận chuyển, Zalo ZNS, đối soát/hoàn tiền cổng, OTP khách, GA4.
   - greenhabitat.db (DB dev cũ, schema cũ, tạo bằng push): lần chạy pnpm dev tới Payload sẽ đồng bộ schema mới, có thể hỏi xác nhận xóa bảng orders_payments cũ – nên sao lưu hoặc seed DB mới.
   - Nhánh feat/hoan-thien-du-an chưa push, chưa merge vào main.
+
+## 2026-12-01 18:55 +0700 — Script chạy dự án run.sh
+- Status: success
+- Changes:
+  - `run.sh` (mới, gốc repo): các lệnh dev (mặc định), prod, seed, seed-large, test, prototype, docker, help; tuỳ chọn -p, --db, --fresh, --large, -y. Tự kiểm tra Node ≥ 22 và pnpm (corepack), cài phụ thuộc, tạo web/.env với PAYLOAD_SECRET/SEED_ADMIN_PASSWORD ngẫu nhiên, phát hiện DB schema cũ (dừng lại hoặc sao lưu + seed lại với --fresh), tự chọn cổng trống. prod chạy migrate + build standalone + node server.js.
+  - `.gitignore`: `*.db.bak-*`; `web/.gitignore`: `.next-build.log`.
+  - README.md và skill devops: hướng dẫn dùng run.sh.
+- Checks: help/tham số sai; DB cũ ⇒ dừng, không sửa (md5 không đổi); --fresh ⇒ bản sao lưu khớp md5, server 200; prod standalone (trang, static, favicon 200; cổng mô phỏng 404; chuyển hướng đúng cổng); prototype 200; ensure_env trong thư mục tạm. `./run.sh test`: tsc, eslint, vitest 35/35 OK; e2e 14 pass, 4 fail do quá thời gian chờ khi máy tải nặng (load > 4, có VM UTM), chạy lại riêng 4 test ⇒ 4/4 pass trong 20 giây.
+- Issues: Chưa commit. Nhánh feat/hoan-thien-du-an vẫn chưa push/merge.
+
+## 2026-12-01 22:15 +0700 — Định dạng lại mã nguồn: thụt lề 4 dấu cách, comment tiếng Anh
+- Status: success
+- Changes:
+  - Cấu hình chung ở gốc repo: `.prettierrc.json` (tabWidth 4, chuyển từ web/), `.editorconfig` (indent_size 4), `.prettierignore` (bỏ qua payload-types.ts, importMap.js, migrations/*.json, lockfile, *.md), `.vscode/settings.json` (tabSize 4, tắt detectIndentation); `web/.vscode/settings.json` thêm tabSize 4.
+  - Prettier 4 dấu cách cho 139 file TS/TSX/JS/MJS/CSS/SCSS/JSON/YAML/HTML (web/, prototype assets/, ux-smoke.mjs); run.sh thụt lề lại 2 → 4.
+  - Dịch sang tiếng Anh 166 comment trong 66 file TS/JS (thay đúng vị trí theo AST, không đụng mã/chuỗi UI), cùng comment trong globals.css, custom.scss, Dockerfile, docker-compose.yml, .env.example, run.sh (kể cả phần help). Chuỗi hiển thị cho người dùng vẫn tiếng Việt.
+  - Sửa vị trí `eslint-disable-next-line` ở dat-hang/[code]/page.tsx sau khi Prettier tách dòng.
+  - Skill greenhabitat-overview: quy ước mới (comment tiếng Anh, thụt lề 4).
+- Checks: quét lại AST: không còn comment tiếng Việt (trừ ví dụ "gạch" trong mô tả tìm kiếm); tsc sạch; eslint 1 cảnh báo cũ; vitest 35/35; bash -n run.sh + ./run.sh help OK; 15 route chính trên dev server đang chạy (cổng 3000) đều 200.
+- Issues: Không chạy được e2e vì dev server của người dùng đang chạy trong web/ (Next chỉ cho 1 dev server mỗi thư mục). Chưa commit.

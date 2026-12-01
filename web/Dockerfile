@@ -3,13 +3,13 @@
 #   docker build -t greenhabitat --build-arg NEXT_PUBLIC_SITE_URL=https://demo.example.com .
 #   docker run -p 3000:3000 -v gh-data:/data --env-file .env.production greenhabitat
 #
-# Dữ liệu bền (DB + ảnh upload) nằm trong /data – PHẢI gắn volume vào /data.
+# Persistent data (DB + uploaded images) lives in /data – a volume MUST be mounted at /data.
 
 FROM node:22.23.4-alpine AS base
 RUN apk add --no-cache libc6-compat
 RUN corepack enable && corepack prepare pnpm@10 --activate
 
-# ---- Cài dependencies ----
+# ---- Install dependencies ----
 FROM base AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -20,22 +20,22 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# NEXT_PUBLIC_* được gắn cứng vào bundle lúc build
+# NEXT_PUBLIC_* values are baked into the bundle at build time
 ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
-# Thẻ meta noindex nằm trong các trang render sẵn => cần biết lúc build
+# The noindex meta tag is part of prerendered pages => must be known at build time
 ARG SITE_NOINDEX=
 ENV SITE_NOINDEX=$SITE_NOINDEX
 ENV NEXT_TELEMETRY_DISABLED=1
-# DB tạm chỉ dùng lúc build để render sẵn trang ISR có dữ liệu mẫu; không đưa vào image
+# Temporary DB used only at build time to prerender ISR pages with sample data; not shipped in the image
 ENV DATABASE_URL=file:/tmp/build.db
 ENV PAYLOAD_SECRET=build-only-secret
-# (NODE_ENV=production để seed không tự push schema kiểu dev – sẽ làm migration bị kẹt)
+# (NODE_ENV=production so the seed does not push the schema dev-style – that would block migrations)
 RUN NODE_ENV=production pnpm payload migrate \
  && NODE_ENV=production pnpm seed \
  && pnpm run build
 
-# ---- Chạy ----
+# ---- Run ----
 FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production

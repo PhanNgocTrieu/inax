@@ -1,23 +1,23 @@
-# Chạy bản production bằng Docker trên máy hoặc VPS:
-#   cp .env.example .env.production   # rồi điền giá trị thật
+# Run the production build with Docker on a local machine or VPS:
+#   cp .env.example .env.production   # then fill in real values
 #   docker compose up -d --build
 services:
-  web:
-    build:
-      context: .
-      args:
-        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
-        SITE_NOINDEX: ${SITE_NOINDEX:-}
-    restart: unless-stopped
-    ports:
-      - '3000:3000'
-    env_file:
-      - .env.production
-    environment:
-      DATABASE_URL: file:/data/greenhabitat.db
-      MEDIA_DIR: /data/media
-    volumes:
-      - data:/data
+    web:
+        build:
+            context: .
+            args:
+                NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+                SITE_NOINDEX: ${SITE_NOINDEX:-}
+        restart: unless-stopped
+        ports:
+            - '3000:3000'
+        env_file:
+            - .env.production
+        environment:
+            DATABASE_URL: file:/data/greenhabitat.db
+            MEDIA_DIR: /data/media
+        volumes:
+            - data:/data
 
 volumes:
-  data:
+    data:
