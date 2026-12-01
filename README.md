@@ -17,7 +17,22 @@ Website là một **"showroom online"** cho hai nhóm khách:
 
 ## Bắt đầu nhanh
 
-Yêu cầu: Node 22.23+ (hoặc 24.22+), pnpm 9+.
+Yêu cầu: Node 22.23+ (hoặc 24.22+), pnpm 9+ (tự bật qua corepack nếu thiếu).
+
+Cách nhanh nhất là dùng script `run.sh` ở thư mục gốc. Script tự kiểm tra công cụ, cài phụ thuộc, tạo `web/.env` với secret ngẫu nhiên và seed DB khi cần:
+
+```bash
+./run.sh                  # dev: http://localhost:3000 (tự đổi cổng nếu bận) · quản trị: /admin
+./run.sh dev --large      # dev + dữ liệu giả cỡ lớn
+./run.sh dev --fresh      # sao lưu DB cũ (*.db.bak-<thời gian>) rồi seed DB mới
+./run.sh prod             # migrate + build standalone + chạy production (DB greenhabitat-prod.db)
+./run.sh test             # tsc + eslint + vitest + Playwright e2e
+./run.sh help             # mọi lệnh và tuỳ chọn (-p cổng, --db, -y, seed, seed-large, prototype, docker)
+```
+
+Nếu DB dev có schema cũ (chưa có bảng `payments`), script dừng lại và hướng dẫn chạy với `--fresh`; DB cũ không bị sửa.
+
+Chạy thủ công:
 
 ```bash
 cd web

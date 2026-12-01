@@ -26,6 +26,9 @@ description: Môi trường, build, triển khai và vận hành GreenHabitat �
 `.env` không commit (đã trong `.gitignore`). `web/test.env` chỉ chứa `NODE_OPTIONS`.
 
 ## Dev
+`./run.sh` ở gốc repo gói toàn bộ phần dưới đây: kiểm tra Node/pnpm, cài phụ thuộc, tạo `.env`, phát hiện DB schema cũ, chọn cổng trống và đặt `NEXT_PUBLIC_SITE_URL`. Các lệnh: `dev | prod | seed | seed-large | test | prototype | docker`. Script viết cho bash 3.2 của macOS, nên không dùng `source <(...)` hay mảng kết hợp. Lệnh `test` bỏ qua e2e khi cổng 3301 bận hoặc có Next server khác chạy trong `web/`. Khi máy đang tải nặng (VM, build song song), e2e trên dev server có thể quá thời gian chờ: chạy lại riêng test lỗi bằng `pnpm test:e2e --project=desktop -g "<tên>"`.
+
+Thủ công:
 ```bash
 cd web && pnpm install && cp .env.example .env && pnpm seed && pnpm dev
 ```
