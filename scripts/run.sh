@@ -2,27 +2,27 @@
 # =============================================================================
 #  GreenHabitat – project runner
 #
-#  ./run.sh                     Run dev (http://localhost:3000, admin /admin)
-#  ./run.sh dev   [-p 3000]     Same as above, choose the port
-#  ./run.sh prod  [-p 3000]     Build + run production on a separate DB (greenhabitat-prod.db)
-#  ./run.sh seed                Load sample data (idempotent)
-#  ./run.sh seed-large          Add the large fake dataset (300 products, 400 orders…)
-#  ./run.sh test                Typecheck + lint + integration tests + e2e
-#  ./run.sh prototype [-p 8000] Serve the static prototype from the repo root
-#  ./run.sh docker              docker compose up (needs web/.env.production)
-#  ./run.sh help
+#  ./scripts/run.sh                     Run dev (http://localhost:3000, admin /admin)
+#  ./scripts/run.sh dev   [-p 3000]     Same as above, choose the port
+#  ./scripts/run.sh prod  [-p 3000]     Build + run production on a separate DB (data/greenhabitat-prod.db)
+#  ./scripts/run.sh seed                Load sample data (idempotent)
+#  ./scripts/run.sh seed-large          Add the large fake dataset (300 products, 400 orders…)
+#  ./scripts/run.sh test                Typecheck + lint + integration tests + e2e
+#  ./scripts/run.sh prototype [-p 8000] Serve the archived static prototype (archive/prototype)
+#  ./scripts/run.sh docker              docker compose up (needs .env.production)
+#  ./scripts/run.sh help
 #
 #  Common options:
 #    -p, --port PORT   Port (default 3000; prototype 8000)
-#    --db FILE         Use another SQLite file (relative to web/), e.g. --db demo.db
+#    --db FILE         Use another SQLite file (relative to the repo root), e.g. --db data/demo.db
 #    --fresh           Back up the current DB, then create a new one + seed (when the old schema is outdated)
 #    --large           Include the large fake dataset when creating a new DB
 #    -y, --yes         Answer yes to every prompt
 # =============================================================================
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WEB="$ROOT/web"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "$ROOT/data"
 
 # ---------- Output helpers ----------
 if [[ -t 1 ]]; then B=$'\e[1m'; G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; C=$'\e[36m'; N=$'\e[0m'; else B=; G=; Y=; R=; C=; N=; fi
@@ -66,24 +66,24 @@ check_tools() {
 }
 
 install_deps() {
-    if [[ ! -d "$WEB/node_modules" || "$WEB/pnpm-lock.yaml" -nt "$WEB/node_modules/.modules.yaml" ]]; then
+    if [[ ! -d "$ROOT/node_modules" || "$ROOT/pnpm-lock.yaml" -nt "$ROOT/node_modules/.modules.yaml" ]]; then
         info "Cài dependencies (pnpm install)…"
-        (cd "$WEB" && pnpm install --frozen-lockfile) || die "pnpm install thất bại"
+        (cd "$ROOT" && pnpm install --frozen-lockfile) || die "pnpm install thất bại"
         ok "Đã cài dependencies"
     fi
 }
 
 rand() { if command -v openssl >/dev/null; then openssl rand -hex "$1"; else node -e "console.log(require('crypto').randomBytes($1).toString('hex'))"; fi; }
 
-# Create web/.env from .env.example if missing (generates PAYLOAD_SECRET + a random admin password)
+# Create .env from .env.example if missing (generates PAYLOAD_SECRET + a random admin password)
 ensure_env() {
-    local env="$WEB/.env"
+    local env="$ROOT/.env"
     if [[ ! -f "$env" ]]; then
-        cp "$WEB/.env.example" "$env"
+        cp "$ROOT/.env.example" "$env"
         local secret pass; secret="$(rand 32)"; pass="Gh-$(rand 6)"
         sed -i.bak -e "s|^PAYLOAD_SECRET=.*|PAYLOAD_SECRET=$secret|" -e "s|^SEED_ADMIN_PASSWORD=.*|SEED_ADMIN_PASSWORD=$pass|" "$env" && rm -f "$env.bak"
-        ok "Đã tạo web/.env"
-        echo "   Tài khoản quản trị: ${B}$(grep '^SEED_ADMIN_EMAIL=' "$env" | cut -d= -f2-)${N} / mật khẩu: ${B}$pass${N}  (lưu trong web/.env)"
+        ok "Đã tạo .env"
+        echo "   Tài khoản quản trị: ${B}$(grep '^SEED_ADMIN_EMAIL=' "$env" | cut -d= -f2-)${N} / mật khẩu: ${B}$pass${N}  (lưu trong .env)"
     fi
     # Read .env line by line (macOS bash 3.2 compatible, no eval); variables already set in the environment win
     local line key val
@@ -93,11 +93,11 @@ ensure_env() {
         val="${val%$'\r'}"; val="${val#\"}"; val="${val%\"}"; val="${val#\'}"; val="${val%\'}"
         [[ -n "${!key+x}" ]] || export "$key=$val"
     done < "$env"
-    [[ -n "${PAYLOAD_SECRET:-}" && "$PAYLOAD_SECRET" != "change-me" ]] || die "PAYLOAD_SECRET trong web/.env chưa đặt (openssl rand -hex 32)"
-    [[ "${SEED_ADMIN_PASSWORD:-}" != "change-me" ]] || warn "SEED_ADMIN_PASSWORD trong web/.env vẫn là 'change-me' – nên đổi"
+    [[ -n "${PAYLOAD_SECRET:-}" && "$PAYLOAD_SECRET" != "change-me" ]] || die "PAYLOAD_SECRET trong .env chưa đặt (openssl rand -hex 32)"
+    [[ "${SEED_ADMIN_PASSWORD:-}" != "change-me" ]] || warn "SEED_ADMIN_PASSWORD trong .env vẫn là 'change-me' – nên đổi"
 }
 
-db_file() { local u="$1"; u="${u#file:}"; [[ "$u" = /* ]] && echo "$u" || echo "$WEB/${u#./}"; }
+db_file() { local u="$1"; u="${u#file:}"; [[ "$u" = /* ]] && echo "$u" || echo "$ROOT/${u#./}"; }
 has_table() { [[ -f "$1" ]] && [[ "$(sqlite3 "$1" "select count(*) from sqlite_master where type='table' and name='$2'" 2>/dev/null)" == 1 ]]; }
 count_rows() { sqlite3 "$1" "select count(*) from $2" 2>/dev/null || echo 0; }
 
@@ -121,7 +121,7 @@ prepare_dev_db() {
     fi
     if [[ ! -f "$f" ]] || [[ "$(count_rows "$f" categories)" == 0 ]]; then
         info "Tạo DB và nạp dữ liệu mẫu…"
-        (cd "$WEB" && pnpm -s seed) >/dev/null 2>&1 || die "Seed thất bại (chạy: cd web && pnpm seed để xem lỗi)"
+        (cd "$ROOT" && pnpm -s seed) >/dev/null 2>&1 || die "Seed thất bại (chạy: pnpm seed để xem lỗi)"
         ok "Đã nạp dữ liệu mẫu (6 danh mục, 18 SP, 6 dự án, mã GREEN5)"
         if [[ "$LARGE" == 1 ]]; then run_seed_large; fi
     fi
@@ -129,7 +129,7 @@ prepare_dev_db() {
 
 run_seed_large() {
     info "Nạp dữ liệu giả cỡ lớn…"
-    (cd "$WEB" && pnpm -s seed:large) | grep -E "seed:large\]" | sed 's/.*\[seed:large\] /   /' || die "seed:large thất bại"
+    (cd "$ROOT" && pnpm -s seed:large) | grep -E "seed:large\]" | sed 's/.*\[seed:large\] /   /' || die "seed:large thất bại"
 }
 
 port_free() { ! (command -v lsof >/dev/null && lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1); }
@@ -147,7 +147,7 @@ banner() {
     echo
     echo "  ${B}GreenHabitat${N} – $1"
     echo "  Website : ${C}http://localhost:$PORT${N}"
-    [[ "$1" != prototype* ]] && echo "  Quản trị: ${C}http://localhost:$PORT/admin${N}  (${SEED_ADMIN_EMAIL:-xem web/.env})"
+    [[ "$1" != prototype* ]] && echo "  Quản trị: ${C}http://localhost:$PORT/admin${N}  (${SEED_ADMIN_EMAIL:-xem .env})"
     echo "  Dừng    : Ctrl+C"
     echo
 }
@@ -161,7 +161,7 @@ cmd_dev() {
     # Payment return URLs are built from NEXT_PUBLIC_SITE_URL ⇒ it must match the running port
     export NEXT_PUBLIC_SITE_URL="http://localhost:$PORT"
     banner "chế độ phát triển"
-    cd "$WEB" && exec env NODE_OPTIONS=--no-deprecation ./node_modules/.bin/next dev -p "$PORT"
+    cd "$ROOT" && exec env NODE_OPTIONS=--no-deprecation ./node_modules/.bin/next dev -p "$PORT"
 }
 
 cmd_prod() {
@@ -169,44 +169,44 @@ cmd_prod() {
     pick_port 3000
     export NODE_ENV=production NEXT_PUBLIC_SITE_URL="http://localhost:$PORT"
     # Production uses migrations ⇒ separate DB, never shared with the dev DB (created by push)
-    # Absolute path: the standalone server runs from web/.next/standalone
-    local f; f="$(db_file "file:./${DB:-greenhabitat-prod.db}")"
-    export DATABASE_URL="file:$f" MEDIA_DIR="${MEDIA_DIR:-$WEB/media}"
+    # Absolute path: the standalone server runs from .next/standalone
+    local f; f="$(db_file "file:./${DB:-data/greenhabitat-prod.db}")"
+    export DATABASE_URL="file:$f" MEDIA_DIR="${MEDIA_DIR:-$ROOT/data/media}"
     if [[ "$FRESH" == 1 && -f "$f" ]]; then mv "$f" "$f.bak-$(date +%Y%m%d-%H%M%S)"; rm -f "$f-wal" "$f-shm"; fi
     info "Chạy migration (${DATABASE_URL})…"
-    (cd "$WEB" && NODE_OPTIONS=--no-deprecation ./node_modules/.bin/payload migrate) >/dev/null || die "Migration thất bại (chạy: cd web && pnpm payload migrate)"
+    (cd "$ROOT" && NODE_OPTIONS=--no-deprecation ./node_modules/.bin/payload migrate) >/dev/null || die "Migration thất bại (chạy: pnpm payload migrate)"
     if [[ "$(count_rows "$f" categories)" == 0 ]]; then
-        info "DB trống – nạp dữ liệu mẫu…"; (cd "$WEB" && pnpm -s seed) >/dev/null 2>&1 || die "Seed thất bại"
+        info "DB trống – nạp dữ liệu mẫu…"; (cd "$ROOT" && pnpm -s seed) >/dev/null 2>&1 || die "Seed thất bại"
         if [[ "$LARGE" == 1 ]]; then ALLOW_FAKE_DATA=1 run_seed_large; fi
     fi
     info "Build production (mất khoảng 30–60 giây)…"
-    (cd "$WEB" && pnpm -s build > "$WEB/.next-build.log" 2>&1) || { tail -30 "$WEB/.next-build.log"; die "Build thất bại – log: web/.next-build.log"; }
+    (cd "$ROOT" && pnpm -s build > "$ROOT/.next-build.log" 2>&1) || { tail -30 "$ROOT/.next-build.log"; die "Build thất bại – log: .next-build.log"; }
     # output: 'standalone' ⇒ run server.js like Docker; static assets must be copied next to the server
-    rm -rf "$WEB/.next/standalone/public" "$WEB/.next/standalone/.next/static"
-    [[ -d "$WEB/public" ]] && cp -R "$WEB/public" "$WEB/.next/standalone/public"
-    cp -R "$WEB/.next/static" "$WEB/.next/standalone/.next/static"
+    rm -rf "$ROOT/.next/standalone/public" "$ROOT/.next/standalone/.next/static"
+    [[ -d "$ROOT/public" ]] && cp -R "$ROOT/public" "$ROOT/.next/standalone/public"
+    cp -R "$ROOT/.next/static" "$ROOT/.next/standalone/.next/static"
     ok "Build xong"
-    [[ "${PAYMENT_MOCK:-}" == 1 ]] || warn "Production: cổng VNPAY/MoMo/ZaloPay chưa có khóa sẽ bị ẩn (đặt PAYMENT_MOCK=1 trong web/.env để dùng cổng mô phỏng)"
+    [[ "${PAYMENT_MOCK:-}" == 1 ]] || warn "Production: cổng VNPAY/MoMo/ZaloPay chưa có khóa sẽ bị ẩn (đặt PAYMENT_MOCK=1 trong .env để dùng cổng mô phỏng)"
     banner "production"
-    cd "$WEB/.next/standalone" && exec env PORT="$PORT" HOSTNAME=127.0.0.1 NODE_OPTIONS=--no-deprecation node server.js
+    cd "$ROOT/.next/standalone" && exec env PORT="$PORT" HOSTNAME=127.0.0.1 NODE_OPTIONS=--no-deprecation node server.js
 }
 
-cmd_seed()       { check_tools; install_deps; ensure_env; [[ -n "$DB" ]] && export DATABASE_URL="file:./${DB#./}"; prepare_dev_db; (cd "$WEB" && pnpm -s seed) >/dev/null 2>&1 && ok "Seed xong (${DATABASE_URL})"; }
+cmd_seed()       { check_tools; install_deps; ensure_env; [[ -n "$DB" ]] && export DATABASE_URL="file:./${DB#./}"; prepare_dev_db; (cd "$ROOT" && pnpm -s seed) >/dev/null 2>&1 && ok "Seed xong (${DATABASE_URL})"; }
 cmd_seed_large() { check_tools; install_deps; ensure_env; [[ -n "$DB" ]] && export DATABASE_URL="file:./${DB#./}"; prepare_dev_db; run_seed_large; ok "Xong (${DATABASE_URL})"; }
 
 cmd_test() {
     check_tools; install_deps; ensure_env
-    # Next allows only 1 dev server per folder: check BEFORE running vitest (vitest workers are also node processes in web/)
+    # Next allows only 1 dev server per folder: check BEFORE running vitest (vitest workers are also node processes in the repo)
     local e2e=1
-    if ! port_free 3301 || (command -v lsof >/dev/null && lsof -a -d cwd -c node -Fn 2>/dev/null | grep -qx "n$WEB"); then e2e=0; fi
-    cd "$WEB"
+    if ! port_free 3301 || (command -v lsof >/dev/null && lsof -a -d cwd -c node -Fn 2>/dev/null | grep -qx "n$ROOT"); then e2e=0; fi
+    cd "$ROOT"
     info "Typecheck…";      ./node_modules/.bin/tsc --noEmit -p . && ok "tsc"
     info "Lint…";           ./node_modules/.bin/eslint src tests >/dev/null && ok "eslint"
     info "Test tích hợp…";  NODE_OPTIONS=--no-deprecation ./node_modules/.bin/vitest run --config ./vitest.config.mts
     if [[ "$e2e" == 1 ]]; then
         info "Test e2e (Playwright, desktop + mobile)…"; pnpm -s test:e2e
     else
-        warn "Có server Next khác đang chạy trong web/ – e2e cần dừng nó trước (Next chỉ cho 1 dev server mỗi thư mục). Bỏ qua e2e."
+        warn "Có server Next khác đang chạy trong thư mục dự án – e2e cần dừng nó trước (Next chỉ cho 1 dev server mỗi thư mục). Bỏ qua e2e."
     fi
     ok "Hoàn tất"
 }
@@ -215,14 +215,14 @@ cmd_prototype() {
     command -v python3 >/dev/null || die "Cần python3 để chạy server tĩnh"
     pick_port 8000
     banner "prototype tĩnh (giai đoạn 1)"
-    cd "$ROOT" && exec python3 -m http.server "$PORT" --bind 127.0.0.1
+    cd "$ROOT/archive/prototype" && exec python3 -m http.server "$PORT" --bind 127.0.0.1
 }
 
 cmd_docker() {
     command -v docker >/dev/null || die "Chưa cài Docker"
     docker info >/dev/null 2>&1 || die "Docker daemon chưa chạy (mở Docker Desktop)"
-    [[ -f "$WEB/.env.production" ]] || die "Thiếu web/.env.production – tạo từ web/.env.example (xem web/README.md)"
-    cd "$WEB" && exec docker compose up --build
+    [[ -f "$ROOT/.env.production" ]] || die "Thiếu .env.production – tạo từ .env.example (xem docs/deployment.md)"
+    cd "$ROOT" && exec docker compose up --build
 }
 
 case "$CMD" in

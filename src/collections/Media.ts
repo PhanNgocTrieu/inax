@@ -14,7 +14,7 @@ export const Media: CollectionConfig = {
     fields: [{ name: 'alt', label: 'Mô tả ảnh (SEO)', type: 'text' }],
     upload: {
         // Production: point MEDIA_DIR at durable storage (volume), e.g. /data/media
-        staticDir: process.env.MEDIA_DIR || 'media',
+        staticDir: process.env.MEDIA_DIR || 'data/media',
         mimeTypes: [
             'image/*',
             'application/pdf',

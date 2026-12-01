@@ -1,8 +1,43 @@
-.DS_Store
-.claude/settings.local.json
-.claude/launch.json
+# Dependencies
 node_modules/
-.env
+.pnp
+.pnp.js
+
+# Next.js / build output
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+.next-build.log
+
+# Local data: SQLite DBs, uploads, backups (see data/README.md)
+/data/*
+!/data/README.md
 *.db
 *.db-*
 *.db.bak-*
+/media
+
+# Environment
+.env
+.env*.local
+.env.production
+
+# Tests
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Editors / OS
+.DS_Store
+/.idea/*
+!/.idea/runConfigurations
+*.pem
+npm-debug.log*
+
+# Claude Code (local only)
+.claude/settings.local.json
+.claude/launch.json

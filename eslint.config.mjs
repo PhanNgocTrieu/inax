@@ -26,6 +26,10 @@ const eslintConfig = [
     {
         ignores: [
             '.next/',
+            'archive/',
+            'data/',
+            'playwright-report/',
+            'test-results/',
             'src/migrations/',
             'src/app/(payload)/admin/importMap.js',
             'src/payload-types.ts',

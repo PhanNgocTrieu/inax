@@ -101,3 +101,9 @@
   - Skill greenhabitat-overview: quy ước mới (comment tiếng Anh, thụt lề 4).
 - Checks: quét lại AST: không còn comment tiếng Việt (trừ ví dụ "gạch" trong mô tả tìm kiếm); tsc sạch; eslint 1 cảnh báo cũ; vitest 35/35; bash -n run.sh + ./run.sh help OK; 15 route chính trên dev server đang chạy (cổng 3000) đều 200.
 - Issues: Không chạy được e2e vì dev server của người dùng đang chạy trong web/ (Next chỉ cho 1 dev server mỗi thư mục). Chưa commit.
+
+## 2026-12-02 — Commit & push lên main
+- Status: success
+- Changes: commit `53b04b1` (run.sh) và `96c5019` (format 4 dấu cách + comment tiếng Anh), đứng tên pntrieu, không trailer Claude. Push nhánh feat/hoan-thien-du-an; main fast-forward lên 96c5019 (gồm cả 13 commit đợt hoàn thiện) và đã push.
+- Checks: không có .env/.db/log trong commit; main == origin/main.
+- Issues: record này chưa commit.

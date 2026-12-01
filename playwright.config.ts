@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * E2E: starts its own dev server on a separate DB `e2e.db` (freshly seeded on every run) on port 3301.
+ * E2E: starts its own dev server on a separate DB `data/e2e.db` (freshly seeded on every run) on port 3301.
  *   pnpm test:e2e                 (uses the installed Chrome; set PW_CHANNEL=chromium after `playwright install`)
  * Note: stop any other `pnpm dev` in the same folder first (Next allows only 1 dev server per folder).
  */
@@ -23,12 +23,12 @@ export default defineConfig({
         { name: 'mobile', use: { ...devices['Pixel 7'], channel } },
     ],
     webServer: {
-        command: `rm -f e2e.db e2e.db-* && pnpm seed && next dev -p ${PORT}`,
+        command: `mkdir -p data && rm -f data/e2e.db data/e2e.db-* && pnpm seed && next dev -p ${PORT}`,
         url: `http://localhost:${PORT}/san-pham`,
         reuseExistingServer: false,
         timeout: 240_000,
         env: {
-            DATABASE_URL: 'file:./e2e.db',
+            DATABASE_URL: 'file:./data/e2e.db',
             NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}`,
             RATE_LIMIT_DISABLED: '1',
             SEED_ADMIN_EMAIL: E2E_ADMIN.email,

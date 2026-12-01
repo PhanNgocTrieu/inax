@@ -1,0 +1,27 @@
+# Dependencies & build output (rebuilt inside the image)
+node_modules
+.next
+*.tsbuildinfo
+.next-build.log
+
+# Local data & secrets
+data
+media
+*.db
+*.db-*
+.env
+.env.*
+!.env.example
+
+# Not needed in the image
+.git
+.github
+.claude
+.vscode
+archive
+docs
+scripts
+tests
+test-results
+playwright-report
+coverage
