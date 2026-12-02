@@ -33,7 +33,12 @@ export default buildConfig({
         user: Users.slug,
         importMap: { baseDir: path.resolve(dirname) },
         meta: { titleSuffix: ' – GreenHabitat Admin' },
-        components: { beforeDashboard: ['/payload/admin/SalesDashboard#SalesDashboard'] },
+        components: {
+            beforeDashboard: ['/payload/admin/SalesDashboard#SalesDashboard'],
+            beforeNavLinks: ['/payload/admin/Brand#NavBrand'],
+            graphics: { Icon: '/payload/admin/Brand#Icon', Logo: '/payload/admin/Brand#Logo' },
+            providers: ['/payload/admin/AdminTheme#AdminTheme'],
+        },
     },
     i18n: { supportedLanguages: { vi, en }, fallbackLanguage: 'vi' },
     collections: [

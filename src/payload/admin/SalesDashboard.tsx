@@ -125,6 +125,37 @@ async function loadDashboard(now = Date.now()) {
     }
 }
 
+/** Stroke icons (24×24, lucide-style) used on the dashboard */
+const ICONS = {
+    revenue: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+    orders: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0',
+    leads: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+    quotes: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
+    plus: 'M12 5v14M5 12h14',
+    external: 'M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
+    arrow: 'M5 12h14M12 5l7 7-7 7',
+} as const
+
+function Svg({ name }: { name: keyof typeof ICONS }) {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            <path d={ICONS[name]} />
+        </svg>
+    )
+}
+
+const dm = (d: string) => d.split('-').reverse().slice(0, 2).join('/')
+
 export async function SalesDashboard() {
     const {
         revenue,
@@ -143,31 +174,72 @@ export async function SalesDashboard() {
     } = await loadDashboard()
     const link = (path: string) => `/admin/collections/${path}`
     const statusLink = (s: string) => link(`orders?where[status][equals]=${s}`)
+    const dayList = [...byDay.entries()]
+    const payList = [...byPay.entries()].sort((a, b) => b[1] - a[1])
+    const todos = [
+        { s: 'pending_confirm', label: 'Đơn COD chờ gọi xác nhận', tone: 'warn' },
+        { s: 'paid', label: 'Đã thanh toán – cần chuẩn bị hàng', tone: 'ok' },
+        { s: 'deposit_paid', label: 'Đã đặt cọc – cần lên lịch giao', tone: 'info' },
+        { s: 'processing', label: 'Đang chuẩn bị – chờ giao', tone: 'muted' },
+    ]
     return (
         <section className="gh-dash" aria-label="Tổng quan bán hàng">
-            <div className="gh-dash__head">
-                <h2>Tổng quan bán hàng</h2>
-                <span>30 ngày gần nhất</span>
-            </div>
+            <header className="gh-dash__head">
+                <div>
+                    <p className="gh-crumb">GreenHabitat / Bảng điều khiển</p>
+                    <h1>Tổng quan bán hàng</h1>
+                    <p className="gh-muted">Số liệu 30 ngày gần nhất, cập nhật mỗi lần tải trang</p>
+                </div>
+                <div className="gh-dash__actions">
+                    <a className="gh-btn gh-btn--ghost" href="/" target="_blank" rel="noreferrer">
+                        <Svg name="external" /> Xem website
+                    </a>
+                    <a className="gh-btn gh-btn--ghost" href={link('products/create')}>
+                        <Svg name="plus" /> Sản phẩm
+                    </a>
+                    <a className="gh-btn" href={link('quotes/create')}>
+                        <Svg name="plus" /> Tạo báo giá
+                    </a>
+                </div>
+            </header>
+
             <div className="gh-dash__kpis">
                 <div className="gh-kpi">
+                    <i className="gh-kpi__icon gh-tone--green">
+                        <Svg name="revenue" />
+                    </i>
                     <span>Doanh thu</span>
                     <b>{fmtVnd(revenue)}</b>
-                    {trend !== null && (
-                        <small className={trend >= 0 ? 'up' : 'down'}>
-                            {trend >= 0 ? '▲' : '▼'} {Math.abs(trend)}% so với 30 ngày trước
+                    {trend !== null ? (
+                        <small>
+                            <em
+                                className={
+                                    trend >= 0 ? 'gh-chip gh-chip--up' : 'gh-chip gh-chip--down'
+                                }
+                            >
+                                {trend >= 0 ? '▲' : '▼'} {Math.abs(trend)}%
+                            </em>{' '}
+                            so với 30 ngày trước
                         </small>
+                    ) : (
+                        <small>Chưa có kỳ trước để so sánh</small>
                     )}
                 </div>
-                <div className="gh-kpi">
+                <a className="gh-kpi gh-kpi--action" href={link('orders')}>
+                    <i className="gh-kpi__icon gh-tone--blue">
+                        <Svg name="orders" />
+                    </i>
                     <span>Đơn đã chốt</span>
                     <b>{in30.length}</b>
                     <small>Giá trị TB {fmtVnd(aov)}</small>
-                </div>
+                </a>
                 <a
                     className="gh-kpi gh-kpi--action"
                     href={link('requests?where[status][equals]=new')}
                 >
+                    <i className="gh-kpi__icon gh-tone--clay">
+                        <Svg name="leads" />
+                    </i>
                     <span>Lead mới chưa xử lý</span>
                     <b>{newLeads.totalDocs}</b>
                     <small>Tỷ lệ chốt 90 ngày: {conv}%</small>
@@ -176,6 +248,9 @@ export async function SalesDashboard() {
                     className="gh-kpi gh-kpi--action"
                     href={link('quotes?where[status][equals]=sent')}
                 >
+                    <i className="gh-kpi__icon gh-tone--violet">
+                        <Svg name="quotes" />
+                    </i>
                     <span>Báo giá chờ khách</span>
                     <b>{quotesSent.totalDocs}</b>
                     <small>Xem danh sách →</small>
@@ -183,81 +258,123 @@ export async function SalesDashboard() {
             </div>
 
             <div className="gh-dash__grid">
-                <div className="gh-card">
-                    <h3>Doanh thu theo ngày</h3>
+                <div className="gh-card gh-card--chart">
+                    <div className="gh-card__head">
+                        <h3>Doanh thu theo ngày</h3>
+                        <span className="gh-muted">{fmtVnd(revenue)} · 30 ngày</span>
+                    </div>
                     <div className="gh-bars" role="img" aria-label="Biểu đồ doanh thu 30 ngày">
-                        {[...byDay.entries()].map(([d, v]) => (
+                        {dayList.map(([d, v]) => (
                             <i
                                 key={d}
                                 style={{ height: `${Math.max(2, (v / maxDay) * 100)}%` }}
-                                title={`${d.split('-').reverse().slice(0, 2).join('/')}: ${fmtVnd(v)}`}
+                                title={`${dm(d)}: ${fmtVnd(v)}`}
                             />
                         ))}
                     </div>
-                    <div className="gh-pay">
-                        {[...byPay.entries()]
-                            .sort((a, b) => b[1] - a[1])
-                            .map(([k, v]) => (
-                                <span key={k}>
-                                    <b>{PAY_INFO[k]?.name || k}</b>{' '}
-                                    {Math.round((v / Math.max(1, revenue)) * 100)}%
-                                </span>
-                            ))}
+                    <div className="gh-bars__axis">
+                        <span>{dm(dayList[0][0])}</span>
+                        <span>{dm(dayList[14][0])}</span>
+                        <span>{dm(dayList[29][0])}</span>
                     </div>
+                    {payList.length > 0 && (
+                        <ul className="gh-pay">
+                            {payList.map(([k, v]) => {
+                                const pct = Math.round((v / Math.max(1, revenue)) * 100)
+                                return (
+                                    <li key={k}>
+                                        <span>{PAY_INFO[k]?.name || k}</span>
+                                        <i>
+                                            <i style={{ width: `${pct}%` }} />
+                                        </i>
+                                        <b>{pct}%</b>
+                                    </li>
+                                )
+                            })}
+                        </ul>
+                    )}
                 </div>
                 <div className="gh-card">
-                    <h3>Việc cần xử lý</h3>
+                    <div className="gh-card__head">
+                        <h3>Việc cần xử lý</h3>
+                        <a className="gh-link" href={link('orders')}>
+                            Tất cả đơn <Svg name="arrow" />
+                        </a>
+                    </div>
                     <ul className="gh-todo">
-                        <li>
-                            <a href={statusLink('pending_confirm')}>
-                                Đơn COD chờ gọi xác nhận <b>{count('pending_confirm')}</b>
-                            </a>
-                        </li>
-                        <li>
-                            <a href={statusLink('paid')}>
-                                Đã thanh toán – cần chuẩn bị hàng <b>{count('paid')}</b>
-                            </a>
-                        </li>
-                        <li>
-                            <a href={statusLink('deposit_paid')}>
-                                Đã đặt cọc – cần lên lịch giao <b>{count('deposit_paid')}</b>
-                            </a>
-                        </li>
-                        <li>
-                            <a href={statusLink('processing')}>
-                                Đang chuẩn bị – chờ giao <b>{count('processing')}</b>
-                            </a>
-                        </li>
+                        {todos.map((t) => (
+                            <li key={t.s}>
+                                <a href={statusLink(t.s)}>
+                                    <i className={`gh-dot gh-dot--${t.tone}`} />
+                                    <span>{t.label}</span>
+                                    <b>{count(t.s)}</b>
+                                </a>
+                            </li>
+                        ))}
                     </ul>
                 </div>
                 <div className="gh-card">
-                    <h3>Bán chạy (90 ngày)</h3>
-                    <table className="gh-table">
-                        <tbody>
-                            {topList.map(([name, t]) => (
-                                <tr key={name}>
-                                    <td>{name}</td>
-                                    <td>
-                                        {Math.round(t.qty * 100) / 100} {t.unit}
-                                    </td>
-                                    <td>{fmtVnd(t.amount)}</td>
+                    <div className="gh-card__head">
+                        <h3>Bán chạy</h3>
+                        <span className="gh-muted">90 ngày</span>
+                    </div>
+                    {topList.length ? (
+                        <table className="gh-table">
+                            <thead>
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th>Số lượng</th>
+                                    <th>Doanh thu</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {topList.map(([name, t], i) => (
+                                    <tr key={name}>
+                                        <td>
+                                            <span className="gh-rank">{i + 1}</span>
+                                            {name}
+                                        </td>
+                                        <td>
+                                            {Math.round(t.qty * 100) / 100} {t.unit}
+                                        </td>
+                                        <td>{fmtVnd(t.amount)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    ) : (
+                        <p className="gh-muted">Chưa có đơn hàng trong 90 ngày.</p>
+                    )}
                 </div>
                 <div className="gh-card">
-                    <h3>Tồn kho thấp (≤ 10)</h3>
+                    <div className="gh-card__head">
+                        <h3>Tồn kho thấp</h3>
+                        <span className="gh-muted">≤ 10</span>
+                    </div>
                     {lowStock.docs.length ? (
                         <table className="gh-table">
+                            <thead>
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th>Tồn</th>
+                                </tr>
+                            </thead>
                             <tbody>
                                 {lowStock.docs.map((p) => (
                                     <tr key={p.id}>
                                         <td>
                                             <a href={link(`products/${p.id}`)}>{p.name}</a>
                                         </td>
-                                        <td className={(p.stock || 0) <= 0 ? 'down' : ''}>
-                                            {p.stock} {p.unit}
+                                        <td>
+                                            <em
+                                                className={
+                                                    (p.stock || 0) <= 0
+                                                        ? 'gh-chip gh-chip--down'
+                                                        : 'gh-chip gh-chip--warn'
+                                                }
+                                            >
+                                                {p.stock} {p.unit}
+                                            </em>
                                         </td>
                                     </tr>
                                 ))}
@@ -268,6 +385,7 @@ export async function SalesDashboard() {
                     )}
                 </div>
             </div>
+            <h2 className="gh-dash__section">Danh mục quản lý</h2>
         </section>
     )
 }

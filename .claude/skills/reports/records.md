@@ -130,3 +130,27 @@
     - Skill `greenhabitat-overview`, `solution-architect` (thêm ADR 011, trỏ docs/sa, docs/adr), `database` (sửa định dạng mã báo giá BGyymmddxxxx).
 - Checks: đối chiếu nội dung với mã nguồn (collections, access, routes, ledger, status, pricing, effects); kiểm tra toàn bộ liên kết nội bộ và anchor trong 23 file markdown: không lỗi; quét ký tự dễ gây lỗi Mermaid.
 - Issues: chưa parse thử 14 sơ đồ Mermaid bằng công cụ (cài mermaid vào thư mục tạm bị chặn); nhánh `docs/sa-sdd` chưa push/merge.
+
+## 2026-12-02 — Push & merge tài liệu SA → SDD vào main
+- Status: success
+- Changes: push nhánh `docs/sa-sdd`; `main` fast-forward 9e29c31 → 4407c8e và đã push.
+- Checks: main == origin/main; working tree sạch trước khi merge.
+- Issues: record này chưa commit; sơ đồ Mermaid chưa kiểm tra cú pháp bằng công cụ.
+
+## 2026-12-02 — Kiểm tra sơ đồ Mermaid + trạng thái src/app/(payload)
+- Status: success
+- Changes: None trong repo (chỉ cài mermaid@11 + jsdom@25 vào thư mục scratchpad để kiểm tra).
+- Checks: mermaid.parse cho toàn bộ 16 sơ đồ trong docs/: 16 ok, 0 lỗi. `src/app/(payload)`: 8 file đã được git theo dõi, không có thay đổi, trùng origin/main (commit 1ca717c).
+- Issues: records.md chưa commit.
+
+## 2026-12-02 19:41 — Làm mới giao diện admin (nền chung, sidebar, bảng, dashboard)
+- Status: success
+- Changes:
+  - `src/app/(payload)/custom.scss`: theme admin mới, gồm nền xám-xanh #f3f5f4, card trắng bo 12px có bóng nhẹ, màu nhấn xanh thương hiệu (nút primary, focus, checkbox), font Be Vietnam Pro, sidebar trắng có icon cho từng collection, mục đang mở tô xanh nhạt, nhãn nhóm viết hoa, nút "Đăng xuất" có chữ, topbar mờ, bảng danh sách đặt trong card (header xám, kẻ dòng, hover), pill bo tròn, tab active xanh, trang đăng nhập dạng card. Có biến thể cho dark mode.
+  - `src/payload/admin/SalesDashboard.tsx`: thêm header (breadcrumb, tiêu đề, nút Xem website / + Sản phẩm / Tạo báo giá), KPI có icon màu, biểu đồ có lưới + trục ngày, thanh tỷ lệ theo phương thức thanh toán, danh sách việc cần xử lý có chấm màu, bảng có tiêu đề cột, chip tồn kho.
+  - `src/payload/admin/Brand.tsx` (mới): logo GreenHabitat cho topbar, trang đăng nhập và đầu sidebar.
+  - `src/payload/admin/AdminTheme.tsx` (mới): provider nạp font Be Vietnam Pro (next/font) cho admin.
+  - `src/payload.config.ts`: đăng ký beforeNavLinks, graphics Icon/Logo, providers.
+  - `src/app/(payload)/admin/importMap.js`: sinh lại bằng `pnpm generate:importmap`.
+- Checks: `tsc --noEmit` sạch; `pnpm lint` 0 lỗi (1 cảnh báo cũ); prettier sạch; chụp màn hình bằng Playwright + Chrome trên dev server :3000 (login desktop/mobile, dashboard sáng/tối, danh sách sản phẩm/đơn hàng, form sản phẩm): không có lỗi console.
+- Issues: chưa commit. Một số chữ trên giao diện vẫn là tiếng Anh ("Create New", "Search by…") do ngôn ngữ admin đang theo trình duyệt. Cột giá trong danh sách vẫn hiện số thô, cột boolean hiện "true", cần thêm cell component riêng.
