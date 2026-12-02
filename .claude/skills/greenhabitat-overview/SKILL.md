@@ -31,7 +31,7 @@ Next.js **16.4.6** (App Router, Turbopack) · React 19.2 · Payload CMS **3.93**
 > ⚠️ `AGENTS.md`: Next.js 16 khác dữ liệu huấn luyện. **Đọc `node_modules/next/dist/docs/` trước khi viết code Next.** `params`/`searchParams` là `Promise`.
 
 ## Bản đồ mã nguồn
-App Next.js + Payload nằm ở **gốc repo** (không còn thư mục `web/`). Chi tiết kiến trúc: `docs/architecture.md`.
+App Next.js + Payload nằm ở **gốc repo** (không còn thư mục `web/`). Kiến trúc: `docs/sa/solution-architecture.md` · thiết kế chi tiết (module, dữ liệu, API, luồng): `docs/sdd/` · quyết định: `docs/adr/`.
 ```
 src/
   app/                      CHỈ chứa route (file mỏng, gọi sang features/)
@@ -76,7 +76,7 @@ src/
 tests/unit · tests/integration · tests/e2e · tests/helpers     Vitest (35 test) · Playwright desktop + mobile (18 test)
 scripts/run.sh              Chạy dev/prod/seed/test/prototype/docker
 data/                       (gitignore) SQLite dev/prod/e2e, media upload, bản sao lưu
-docs/                       features.md (cho khách hàng) · architecture.md · deployment.md
+docs/                       features.md (yêu cầu) · sa/ (kiến trúc) · adr/ (quyết định) · sdd/ (thiết kế) · deployment.md
 archive/prototype/          Prototype HTML tĩnh – CHỈ THAM KHẢO, không deploy
 ```
 Quy tắc phụ thuộc: `app → features → lib/config`; `payload/collections` được dùng các hàm thuần trong `features/*`;

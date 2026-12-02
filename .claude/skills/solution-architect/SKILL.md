@@ -29,7 +29,7 @@ description: Vai trò Solution Architect cho GreenHabitat – kiến trúc tổn
 - Quan sát: Sentry (lỗi FE/BE), log JSON (pino của Payload) → Better Stack/Grafana Loki, uptime check `/` và `/api/shop/price`.
 - Đo lường: GA4 + Meta Pixel + Zalo Pixel (qua consent), Search Console.
 
-## ADR đề xuất (ghi vào `docs/adr/NNN-*.md` khi chốt)
+## ADR (chi tiết trong `docs/adr/`, tài liệu SA đầy đủ: `docs/sa/solution-architecture.md`)
 | # | Quyết định | Trạng thái |
 |---|---|---|
 | 001 | Next.js + Payload trong **một** app (admin + site + API) | Đã áp dụng |
@@ -42,6 +42,7 @@ description: Vai trò Solution Architect cho GreenHabitat – kiến trúc tổn
 | 008 | Ảnh/model trên R2 + CDN, không lưu trên đĩa app khi nhiều instance | Đề xuất |
 | 009 | Lọc/phân trang danh sách SP phía server theo URL; texture phục vụ qua file cache thay data-URI | ✅ Đã áp dụng (trang nhẹ hơn ~90%) |
 | 010 | Không tạo bản ghi trước khi mọi kiểm tra (giá, phương thức khả dụng) đã qua | ✅ Đã áp dụng |
+| 011 | Tổ chức mã nguồn theo nghiệp vụ (`src/features/*`) | ✅ Đã áp dụng |
 
 ## Kết quả review mã nguồn (01/12/2026)
 **Điểm mạnh:** cấu trúc gọn, tách `features/{checkout/priceCart,orders/service,payments/ledger}.ts` khỏi route; giá tính server-side; token truy cập đơn; xác thực chữ ký 3 cổng (có test); honeypot form; DTO cho client; ISR; Docker standalone + volume `/data`; migration production; admin tiếng Việt; `tsc` sạch.
@@ -81,4 +82,4 @@ description: Vai trò Solution Architect cho GreenHabitat – kiến trúc tổn
 ## Cách làm việc của SA trong repo này
 - Thay đổi xuyên module (DB + API + UI) ⇒ viết ADR ngắn + cập nhật skill liên quan trước khi code.
 - Mỗi PR: typecheck, test, mô tả rủi ro/rollback; thay đổi schema phải kèm migration.
-- Giữ tài liệu sống: `docs/features.md` (sản phẩm), `docs/deployment.md` (vận hành), `.claude/skills/*` (cho agent & dev).
+- Giữ tài liệu sống: `docs/features.md` (yêu cầu), `docs/sa/` (kiến trúc), `docs/adr/` (quyết định), `docs/sdd/` (thiết kế chi tiết), `docs/deployment.md` (vận hành), `.claude/skills/*` (cho agent & dev).

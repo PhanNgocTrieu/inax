@@ -16,32 +16,9 @@ Tài khoản quản trị là `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` trong `
 
 Khi chưa điền khóa cổng thanh toán, VNPAY/MoMo/ZaloPay/thẻ sẽ chuyển sang **cổng mô phỏng** (`/thanh-toan/mo-phong`), nên vẫn test được trọn luồng. Trên production, cổng mô phỏng tự tắt (trừ khi đặt `PAYMENT_MOCK=1`).
 
-## Cấu trúc
+## Cấu trúc mã nguồn
 
-```
-src/
-├── app/(frontend)/            Website khách hàng
-│   ├── page.tsx               Trang chủ
-│   ├── san-pham/              Danh sách (lọc/phân trang phía server theo URL) + chi tiết [slug] (có tab 3D)
-│   ├── gio-hang, thanh-toan/  Giỏ hàng, thanh toán, cổng mô phỏng
-│   ├── dat-hang/[code]        Trang đơn hàng (cần ?t=token) – QR chuyển khoản, trạng thái
-│   ├── bao-gia/[code]         Khách xem & chấp nhận báo giá B2B (cần ?t=token)
-│   ├── du-an/[slug], yeu-thich, tai-khoan, tra-cuu
-│   ├── tex/[key]              Ảnh texture SVG (cache 1 năm)
-│   └── api/shop/              API bán hàng (xem bên dưới)
-├── app/(payload)/             Trang quản trị /admin + REST/GraphQL /api/*
-├── collections/               Đơn hàng, Báo giá, Yêu cầu KH, Khách hàng, Giao dịch (sổ cái), Mã giảm giá,
-│                              Sản phẩm, Danh mục, Lịch sử kho, Dự án, Thư viện, Nhân viên (+ access.ts: phân quyền)
-├── payload/globals/Settings.ts        Cài đặt website: công ty, phí ship, COD, cọc, tài khoản nhận tiền
-├── features/checkout/pricing.ts             Hàm thuần: làm tròn số lượng theo hộp, phí ship, coupon, cọc, máy trạng thái đơn
-├── features/{checkout/priceCart,orders/service,payments/ledger}.ts                Tính giá phía server, tạo đơn, khách hàng, ghi nhận thanh toán (sổ cái), hủy đơn quá hạn
-├── features/orders/effects.ts        Trừ/trả kho + lượt mã giảm giá theo trạng thái đơn
-├── features/notifications/email.ts              Email thông báo · lib/rateLimit.ts  giới hạn tần suất
-├── features/payments/gateways/              vnpay.ts · momo.ts · zalopay.ts · vietqr.ts · sig.ts (so chữ ký)
-├── features/viewer-3d/surface.ts       Hình học 3D thuần (kích thước viên, kiểu lát, PBR)
-├── components/                UI (React) · three/ (trình xem 3D) · admin/ (bảng điều khiển bán hàng)
-└── seed/                      Dữ liệu mẫu (seed.ts) + dữ liệu giả cỡ lớn (large.ts)
-```
+Xem [SDD – Thiết kế module](sdd/01-module-design.md). Hợp đồng chi tiết từng endpoint: [SDD – Thiết kế API](sdd/03-api-design.md).
 
 ## API bán hàng – `/api/shop/*`
 

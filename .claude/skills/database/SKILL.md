@@ -18,7 +18,7 @@ description: Thiết kế cơ sở dữ liệu hoàn chỉnh cho GreenHabitat (s
 3. **Snapshot** dữ liệu tại thời điểm bán (tên, SKU, đơn giá) vào dòng đơn; không join ngược để tính lại.
 4. Thanh toán là **sổ cái chỉ thêm** (append-only), unique `(provider, transaction_id)` để chống ghi trùng.
 5. Tồn kho thay đổi qua **bút toán** (`inventory_movements`), `stock` là số tổng hợp.
-6. Mã nghiệp vụ dễ đọc: đơn `GHyymmddxxxx`, báo giá `BGyymmddxxx`, SKU `GH-<DM>-<NNNN>-<SIZE>-<FIN>`.
+6. Mã nghiệp vụ dễ đọc: đơn `GHyymmddxxxx`, báo giá `BGyymmddxxxx`, SKU `GH-<DM>-<NNNN>-<SIZE>-<FIN>`.
 
 ## Mô hình mục tiêu (ERD rút gọn)
 ```

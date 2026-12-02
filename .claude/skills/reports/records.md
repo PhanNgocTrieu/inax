@@ -117,3 +117,16 @@
   - Commit docs: README (cấu trúc mới), docs/README.md, docs/architecture.md (mới), cập nhật đường dẫn trong 12 skill.
 - Checks: tsc sạch; eslint 1 cảnh báo cũ; vitest 35/35; migrate + seed trên DB tạm (3 migration, 18 SP); `./scripts/run.sh prod` build + chạy: 15 route 200, CSS đủ; Playwright e2e 18/18 (2 bỏ qua có chủ đích); DB dev không bị đụng.
 - Issues: `pnpm build` trực tiếp trên DB dev (tạo bằng push) bị Payload hỏi xác nhận chạy migration – vốn có từ trước; build production nên dùng `./scripts/run.sh prod` hoặc Docker (DB riêng). Chưa push/merge nhánh.
+
+## 2026-12-02 — Push/merge tái cấu trúc + viết tài liệu SA → SDD
+- Status: success
+- Changes:
+  - Git: push nhánh `refactor/project-structure`; `main` fast-forward 96c5019 → 9e29c31 và đã push.
+  - Nhánh mới `docs/sa-sdd`:
+    - `docs/sa/solution-architecture.md` (mới): bối cảnh, mục tiêu, phạm vi, ràng buộc, C4 ngữ cảnh/container, công nghệ, tích hợp, triển khai hiện tại/mục tiêu, bảo mật, NFR, rủi ro, lộ trình.
+    - `docs/adr/` (mới): README + mẫu, ADR 001–011.
+    - `docs/sdd/` (mới): README (bất biến, truy vết yêu cầu → thiết kế → test, thuật ngữ), 01 module, 02 dữ liệu (ERD, từ điển dữ liệu, ma trận phân quyền, hook, index, migration), 03 API, 04 luồng + máy trạng thái, 05 xuyên suốt.
+    - `docs/architecture.md` xóa (nội dung đã gộp vào SDD); `docs/README.md` viết lại thành mục lục theo trình tự; `docs/deployment.md` bỏ mục cấu trúc cũ (đường dẫn trước tái cấu trúc), trỏ sang SDD; `README.md` cập nhật liên kết.
+    - Skill `greenhabitat-overview`, `solution-architect` (thêm ADR 011, trỏ docs/sa, docs/adr), `database` (sửa định dạng mã báo giá BGyymmddxxxx).
+- Checks: đối chiếu nội dung với mã nguồn (collections, access, routes, ledger, status, pricing, effects); kiểm tra toàn bộ liên kết nội bộ và anchor trong 23 file markdown: không lỗi; quét ký tự dễ gây lỗi Mermaid.
+- Issues: chưa parse thử 14 sơ đồ Mermaid bằng công cụ (cài mermaid vào thư mục tạm bị chặn); nhánh `docs/sa-sdd` chưa push/merge.

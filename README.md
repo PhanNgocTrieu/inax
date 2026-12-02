@@ -37,7 +37,7 @@ Bên trong `src/`, mã được chia theo **nghiệp vụ**:
 | `src/config/` | Hằng số tĩnh (không gian, màu, khoảng giá, tỉnh/thành) |
 | `src/styles/` | CSS toàn site, tách theo phần (`index.css` import theo thứ tự) |
 
-Chi tiết luồng dữ liệu và quy tắc phụ thuộc giữa các thư mục: [`docs/architecture.md`](docs/architecture.md).
+Chi tiết module, quy tắc phụ thuộc, dữ liệu, API và các luồng nghiệp vụ: [`docs/sdd/`](docs/sdd/README.md). Kiến trúc tổng thể và các quyết định kỹ thuật: [`docs/sa/`](docs/sa/solution-architecture.md), [`docs/adr/`](docs/adr/README.md).
 
 ## Bắt đầu nhanh
 
